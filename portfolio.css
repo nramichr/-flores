@@ -169,10 +169,28 @@ main { display: block; }
 .tile .overlay em { font-style: normal; font-size: .9em; color: #DDDDDD; margin-top: .3em; }
 .tile:hover img, .tile:focus-within img { transform: scale(1.06); }
 .tile:hover .overlay, .tile:focus-within .overlay { opacity: 1; }
+/* "Where I've worked" tiles: logo centered on gray, same hover overlay */
+/* "Where I've worked": small logo tile on the left, details on the right */
+.workrow { display: flex; align-items: flex-start; gap: 16px; padding: 20px 0; }
+.workrow + .workrow { border-top: 1px solid #E5E5E5; }
+.workrow .tile { flex: 0 0 120px; max-width: none; background-color: var(--gray); }
+.tile.logo img { object-fit: contain; padding: 14% 18%; }
+/* darker than the project overlay so dark logos don't show through */
+.workrow .tile .overlay { background-color: rgba(27,27,27,.88); }
+.workrow p { margin: 0 0 .3em; }
+.workrow h3 { margin: 0 0 .15em; }
+.workrow .when { font-family: "IBM Plex Mono", Consolas, monospace; color: var(--soft);
+                 font-size: .78em; text-transform: uppercase; letter-spacing: .06em; }
+.workrow .where { color: var(--muted); }
+.workrow .skills { font-family: "IBM Plex Mono", Consolas, monospace; color: var(--teal);
+                   font-size: .74em; text-transform: uppercase; letter-spacing: .08em; margin: .5em 0 0; }
+
 /* home page dashboards: Tableau exports are 16:9, so show them whole */
 .grid.featured .tile img { aspect-ratio: 16 / 9; }
 /* phones have no hover, so show captions there */
 @media (hover: none) { .tile .overlay { opacity: 1; background-color: rgba(27,27,27,.55); } }
+/* ...except the logo tiles, where the logo should stay visible (tapping still opens Experience) */
+@media (hover: none) { .workrow .tile .overlay { opacity: 0; } }
 
 /* about block */
 .intro { display: flex; flex-direction: column; gap: 28px; align-items: flex-start; }
@@ -300,6 +318,8 @@ footer .small { color: var(--soft); font-size: .85em; }
   .gallery .photos { flex-direction: row; }
   .gallery .pair { flex: 1 1 0; }
   .marquee img { height: 280px; }
+  .workrow { gap: 28px; }
+  .workrow .tile { flex-basis: 200px; }
   #mobile { display: none; }
   #desktop { display: inline; }
 }
