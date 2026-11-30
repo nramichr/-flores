@@ -55,6 +55,20 @@ if (heatmap) {
     }
 }
 
+// SHPE photo strip: copy the photos once so the slide loops with no gap.
+// Skipped for people who turned on reduced motion; they get a scrollable row.
+let marquee = document.querySelector(".marquee");
+if (marquee && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let track = marquee.querySelector(".track");
+    track.querySelectorAll("img").forEach(function(img) {
+        let copy = img.cloneNode();
+        copy.alt = "";
+        copy.setAttribute("aria-hidden", "true");
+        track.appendChild(copy);
+    });
+    marquee.classList.add("moving");
+}
+
 // Fade sections in as you scroll
 let fadeItems = document.querySelectorAll(".fade");
 if ("IntersectionObserver" in window) {

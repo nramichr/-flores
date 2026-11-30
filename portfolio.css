@@ -194,9 +194,16 @@ main { display: block; }
 .gallery img { min-width: 0; }
 .gallery .landscape { flex: 16 1 0; }
 .gallery .portrait { flex: 9 1 0; }
-/* SHPE photos: all the same 4:5 shape, 2 across on phones */
-.photogrid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 30px; }
-.photogrid img { flex: 1 1 calc(50% - 4px); max-width: calc(50% - 4px); }
+/* SHPE photo strip. Without JavaScript (or with reduced motion) it is a
+   row you can scroll sideways. portfolio.js adds .moving to make it slide. */
+.marquee { overflow-x: auto; margin-top: 30px; }
+.marquee .track { display: flex; width: max-content; }
+/* margin instead of gap, so half the track is exactly one full set of photos */
+.marquee img { height: 220px; width: auto; max-width: none; margin-right: 10px; }
+.marquee.moving { overflow: hidden; }
+.marquee.moving .track { animation: slide 45s linear infinite; }
+.marquee:hover .track { animation-play-state: paused; }
+@keyframes slide { to { transform: translateX(-50%); } }
 
 .gallery figcaption { font-family: "IBM Plex Mono", Consolas, monospace;
                       text-transform: uppercase; letter-spacing: .06em;
@@ -292,7 +299,7 @@ footer .small { color: var(--soft); font-size: .85em; }
   .writeup img { width: 50%; }
   .gallery .photos { flex-direction: row; }
   .gallery .pair { flex: 1 1 0; }
-  .photogrid img { flex-basis: calc(25% - 6px); max-width: calc(25% - 6px); }
+  .marquee img { height: 280px; }
   #mobile { display: none; }
   #desktop { display: inline; }
 }
