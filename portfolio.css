@@ -194,6 +194,10 @@ main { display: block; }
 .gallery img { min-width: 0; }
 .gallery .landscape { flex: 16 1 0; }
 .gallery .portrait { flex: 9 1 0; }
+/* SHPE photos: all the same 4:5 shape, 2 across on phones */
+.photogrid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 30px; }
+.photogrid img { flex: 1 1 calc(50% - 4px); max-width: calc(50% - 4px); }
+
 .gallery figcaption { font-family: "IBM Plex Mono", Consolas, monospace;
                       text-transform: uppercase; letter-spacing: .06em;
                       color: var(--soft); font-size: .78em; margin-top: .9em; }
@@ -288,6 +292,7 @@ footer .small { color: var(--soft); font-size: .85em; }
   .writeup img { width: 50%; }
   .gallery .photos { flex-direction: row; }
   .gallery .pair { flex: 1 1 0; }
+  .photogrid img { flex-basis: calc(25% - 6px); max-width: calc(25% - 6px); }
   #mobile { display: none; }
   #desktop { display: inline; }
 }
