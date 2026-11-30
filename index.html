@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Portfolio of Christian Ramirez-Flores, informatics student and data analyst.">
+<title>Home | Christian Ramirez-Flores</title>
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="portfolio.css">
+</head>
+<body>
+  <div id="wrapper">
+    <header>
+      <nav aria-label="Main">
+        <ul id="navLeft">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="projects.html">Projects</a></li>
+        </ul>
+        <a id="logo" href="index.html"><img src="images/logo.svg" alt="Christian Ramirez-Flores home" width="54" height="54"></a>
+        <button id="menuButton" type="button" aria-label="Open menu" aria-expanded="false">&#9776;</button>
+        <ul id="navRight">
+          <li><a href="skills.html">Skills</a></li>
+          <li><a href="experience.html">Experience</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <section id="hero" class="container">
+        <div>
+          <p class="eyebrow">Are you looking for</p>
+          <h1>A Data Analyst Who Turns Numbers Into Answers</h1>
+          <p>for clinical research, business intelligence, and health informatics?</p>
+          <div class="buttons">
+            <a class="button" href="contact.html">Get in touch!</a>
+            <a class="button outline" href="projects.html">See my work</a>
+          </div>
+        </div>
+        <div id="heatmap" aria-hidden="true"></div>
+      </section>
+
+      <a class="scrollcue" href="#work"><span>&#8964;</span> more to see down here <span>&#8964;</span></a>
+
+      <section id="work" class="grid fade" aria-label="Projects">
+        <div class="tile">
+          <img src="images/tableau1.jpg" alt="Screenshot of the Spotify holiday dashboard" width="800" height="500">
+          <a class="overlay" href="tableau.html"><small>Tableau</small><strong>Spotify Holiday Charts</strong><em>Global Top 50, Dec 2025</em></a>
+        </div>
+        <div class="tile">
+          <img src="images/python1.jpg" alt="Screenshot of the tkinter calculator" width="800" height="500">
+          <a class="overlay" href="python.html"><small>Python</small><strong>GUI Calculator</strong><em>Built with tkinter</em></a>
+        </div>
+        <div class="tile">
+          <img src="images/python2.jpg" alt="Screenshot of the DroneDogs order form" width="800" height="500">
+          <a class="overlay" href="python.html"><small>Python</small><strong>DroneDogs Order Form</strong><em>PySide6 and Qt Designer</em></a>
+        </div>
+        <div class="tile">
+          <img src="images/python3.jpg" alt="Screenshot of the Crayon extension" width="800" height="500">
+          <a class="overlay" href="projects.html#list"><small>JavaScript</small><strong>Crayon</strong><em>Chrome color extractor</em></a>
+        </div>
+        <div class="tile">
+          <img src="images/tableau2.jpg" alt="Screenshot of a second Tableau dashboard" width="800" height="500">
+          <a class="overlay" href="tableau.html"><small>Tableau</small><strong>[Dashboard title]</strong><em>[Short description]</em></a>
+        </div>
+        <div class="tile">
+          <img src="images/tableau3.jpg" alt="Screenshot of the LinkedIn Industry Badge extension" width="800" height="500">
+          <a class="overlay" href="projects.html#list"><small>JavaScript</small><strong>LinkedIn Industry Badge</strong><em>Shows a company's industry on job pages</em></a>
+        </div>
+        <div class="tile">
+          <img src="images/hero-mobile.jpg" alt="Placeholder for the IT Challenge project" width="800" height="500">
+          <a class="overlay" href="skills.html#awards"><small>1st Place</small><strong>My Financial Aid Portal</strong><em>2026 IT Challenge winner</em></a>
+        </div>
+        <div class="tile">
+          <img src="images/me.jpg" alt="Screenshot of this website" width="800" height="500">
+          <a class="overlay" href="index.html"><small>Web</small><strong>This Website</strong><em>HTML, CSS, and JavaScript</em></a>
+        </div>
+      </section>
+
+      <section class="band fade">
+        <div class="container">
+          <h2>Hi, I'm Christian</h2>
+          <p class="lead">First-generation college student, former Amazon Operations Manager, and Clinical Data Coordinator intern at Health Plus Indiana.</p>
+          <div class="buttons">
+            <a class="button" href="about.html">More about me</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container fade">
+        <p class="eyebrow">Recognition</p>
+        <h2>Awards &amp; Highlights</h2>
+        <ul class="awards short">
+          <li class="award">
+            <img src="images/award-trophy.svg" alt="Trophy icon" width="56" height="56">
+            <div>
+              <h3>1st Place, IBM-Sponsored AI &amp; Data Challenge</h3>
+              <p class="when">2026 IT Challenge</p>
+              <p>Built My Financial Aid Portal for first-gen students in one day with IBM Bob.</p>
+            </div>
+          </li>
+          <li class="award">
+            <img src="images/award-cert.svg" alt="Certificate icon" width="56" height="56">
+            <div>
+              <h3>Data Analytics Certificate with Honors</h3>
+              <p class="when">Correlation One &middot; 2024</p>
+              <p>Graduated with Honors through Amazon Career Choice.</p>
+            </div>
+          </li>
+          <li class="award">
+            <img src="images/award-star.svg" alt="Flag icon" width="56" height="56">
+            <div>
+              <h3>SHPE 2026 National Convention</h3>
+              <p class="when">Region 6 &middot; 2026</p>
+              <p>Represented Region 6 at the convention in Indianapolis.</p>
+            </div>
+          </li>
+        </ul>
+        <a class="seemore" href="skills.html#awards">See all awards &rarr;</a>
+      </section>
+
+      <section class="section container fade">
+        <h2>Where I've worked</h2>
+        <ul class="projectlist">
+          <li><small>Now</small>Health Plus Indiana, Clinical Data Coordinator Intern</li>
+          <li><small>2020&ndash;2025</small>Amazon, Operations Manager, Indianapolis</li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      <ul>
+        <li><a href="https://www.linkedin.com/in/flores1212">LinkedIn</a></li>
+        <li><a href="https://public.tableau.com/app/profile/christian.ramirez.flores">Tableau Public</a></li>
+        <li><a href="https://github.com/nramichr">GitHub</a></li>
+      </ul>
+      <a href="mailto:christian@ramirezflores.com">christian@ramirezflores.com</a>
+      <p class="small">&copy; <span id="year">2026</span> Christian Ramirez-Flores. Built with HTML, CSS, and JavaScript.</p>
+    </footer>
+  </div>
+<script src="portfolio.js"></script>
+</body>
+</html>
