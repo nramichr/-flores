@@ -169,6 +169,8 @@ main { display: block; }
 .tile .overlay em { font-style: normal; font-size: .9em; color: #DDDDDD; margin-top: .3em; }
 .tile:hover img, .tile:focus-within img { transform: scale(1.06); }
 .tile:hover .overlay, .tile:focus-within .overlay { opacity: 1; }
+/* home page dashboards: Tableau exports are 16:9, so show them whole */
+.grid.featured .tile img { aspect-ratio: 16 / 9; }
 /* phones have no hover, so show captions there */
 @media (hover: none) { .tile .overlay { opacity: 1; background-color: rgba(27,27,27,.55); } }
 
@@ -287,6 +289,7 @@ footer .small { color: var(--soft); font-size: .85em; }
   #logo { order: 2; margin: 0 14px; }
   #navRight { order: 3; justify-content: flex-start; }
   .tile { flex: 1 1 25%; max-width: 25%; }
+  .grid.featured .tile { flex: 1 1 33.333%; max-width: 33.333%; }
   .awards.short { flex-direction: row; }
   .awards.short .award { flex: 1; flex-direction: column; }
 
