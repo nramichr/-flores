@@ -186,6 +186,18 @@ main { display: block; }
 .writeup.spotlight { padding: 0; border-bottom: none; }
 .writeup.spotlight .seemore { margin-top: .4em; }
 
+/* photo strip: flex-grow matches each photo's shape (16:9 is the ratio of
+   a 4:3 photo to a 3:4 photo), so photos in a row share one height uncropped */
+.gallery { margin: 36px 0 0; }
+.gallery .photos { display: flex; flex-direction: column; gap: 8px; }
+.gallery .pair { display: flex; gap: 8px; align-items: flex-start; }
+.gallery img { min-width: 0; }
+.gallery .landscape { flex: 16 1 0; }
+.gallery .portrait { flex: 9 1 0; }
+.gallery figcaption { font-family: "IBM Plex Mono", Consolas, monospace;
+                      text-transform: uppercase; letter-spacing: .06em;
+                      color: var(--soft); font-size: .78em; margin-top: .9em; }
+
 .projectlist { list-style: none; padding: 0; margin: 0; }
 .projectlist li { padding: 14px 0; border-bottom: 1px solid #E5E5E5; }
 .projectlist small { font-family: "IBM Plex Mono", Consolas, monospace;
@@ -274,6 +286,8 @@ footer .small { color: var(--soft); font-size: .85em; }
   .intro { flex-direction: row; align-items: center; }
   .writeup { flex-direction: row; align-items: center; }
   .writeup img { width: 50%; }
+  .gallery .photos { flex-direction: row; }
+  .gallery .pair { flex: 1 1 0; }
   #mobile { display: none; }
   #desktop { display: inline; }
 }
