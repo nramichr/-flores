@@ -175,6 +175,7 @@ main { display: block; }
 .workrow + .workrow { border-top: 1px solid #E5E5E5; }
 .workrow .tile { flex: 0 0 120px; max-width: none; background-color: var(--white); }
 .tile.logo img { object-fit: contain; padding: 14% 18%; }
+.tile.logo.wide img { padding: 14% 6%; }   /* long, short logos like La Quinta */
 /* darker than the project overlay so dark logos don't show through */
 .workrow .tile .overlay { background-color: rgba(27,27,27,.88); }
 .workrow p { margin: 0 0 .3em; }
