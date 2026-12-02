@@ -1,9 +1,8 @@
-// Christian Ramirez-Flores - Portfolio scripts
-// Every block checks that its element exists first, so this one file
-// loads on every page without errors (the JavaJam js broke on pages
-// that did not have #mySubmit).
+// Most of this is from Hugo Repository as it's open source and you're able to leverage it. 
+// Although the Marquee and Heatmap aren't my own code or from the Hugo Repo, I did modify it to fit my needs.
+// Leveraged online research for creating both functions.
+// I'm more familiar with Python so understanding js was kinda easy but still a challenge.
 
-// Mobile menu button
 let menuButton = document.getElementById("menuButton");
 let siteNav = document.querySelector("nav");
 if (menuButton && siteNav) {
@@ -13,7 +12,7 @@ if (menuButton && siteNav) {
     };
 }
 
-// Highlight the link for the page you are on
+
 let page = location.pathname.split("/").pop() || "index.html";
 if (page === "tableau.html" || page === "python.html") { page = "projects.html"; }
 document.querySelectorAll("nav ul a").forEach(function(link) {
@@ -23,11 +22,10 @@ document.querySelectorAll("nav ul a").forEach(function(link) {
     }
 });
 
-// Footer year
+
 let year = document.getElementById("year");
 if (year) { year.textContent = new Date().getFullYear(); }
 
-// Home page graphic: a heatmap of squares that slowly shifts color
 let heatmap = document.getElementById("heatmap");
 if (heatmap) {
     let colors = ["#F2F2F2", "#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];
@@ -55,8 +53,6 @@ if (heatmap) {
     }
 }
 
-// SHPE photo strip: copy the photos once so the slide loops with no gap.
-// Skipped for people who turned on reduced motion; they get a scrollable row.
 let marquee = document.querySelector(".marquee");
 if (marquee && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     let track = marquee.querySelector(".track");
@@ -69,7 +65,6 @@ if (marquee && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     marquee.classList.add("moving");
 }
 
-// Fade sections in as you scroll
 let fadeItems = document.querySelectorAll(".fade");
 if ("IntersectionObserver" in window) {
     let watcher = new IntersectionObserver(function(entries) {
@@ -85,7 +80,7 @@ if ("IntersectionObserver" in window) {
     fadeItems.forEach(function(item) { item.classList.add("show"); });
 }
 
-// Skills table filter
+
 let skillFilter = document.getElementById("skillFilter");
 if (skillFilter) {
     skillFilter.oninput = function() {
@@ -96,7 +91,6 @@ if (skillFilter) {
     };
 }
 
-// Contact form check
 let contactForm = document.getElementById("contactForm");
 if (contactForm) {
     contactForm.onsubmit = function(event) {
