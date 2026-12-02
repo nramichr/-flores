@@ -26,6 +26,7 @@ document.querySelectorAll("nav ul a").forEach(function(link) {
 let year = document.getElementById("year");
 if (year) { year.textContent = new Date().getFullYear(); }
 
+/* This is the rectangular heatmap that is on the home page. I modified it to fit my needs. */
 let heatmap = document.getElementById("heatmap");
 if (heatmap) {
     let colors = ["#F2F2F2", "#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];
@@ -44,7 +45,7 @@ if (heatmap) {
     let calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!calm) {
         setInterval(function() {
-            // repaint a handful of squares at a time
+            /* repaint a handful of squares at a time - essentially creating a fading effect */
             for (let i = 0; i < 10; i++) {
                 let sq = squares[Math.floor(Math.random() * squares.length)];
                 sq.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
@@ -80,7 +81,7 @@ if ("IntersectionObserver" in window) {
     fadeItems.forEach(function(item) { item.classList.add("show"); });
 }
 
-
+/* This is the search filter for the skills table. I modified it to fit my needs. */
 let skillFilter = document.getElementById("skillFilter");
 if (skillFilter) {
     skillFilter.oninput = function() {
@@ -94,7 +95,6 @@ if (skillFilter) {
 let contactForm = document.getElementById("contactForm");
 if (contactForm) {
     contactForm.onsubmit = function(event) {
-        event.preventDefault();
         let name = document.getElementById("myName").value.trim();
         let email = document.getElementById("myEmail").value.trim();
         let message = document.getElementById("myMessage").value.trim();
@@ -117,10 +117,9 @@ if (contactForm) {
             ok = false;
         }
 
-        if (ok) {
-            document.getElementById("formMessage").textContent =
-                `Thanks, ${name}! Your message is ready. I'll get back to you at ${email}.`;
-            contactForm.reset();
+        /* Only stop the form if something is wrong. If everything is valid, it sends to demo.php. */
+        if (!ok) {
+            event.preventDefault();
         }
     };
 }
