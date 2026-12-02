@@ -51,7 +51,7 @@ nav { display: flex;
       max-width: 900px;
       margin: 0 auto; }
 #logo { order: 1; display: block; }
-#logo img { width: 54px; height: 54px; transition: transform .4s ease; }
+#logo img { width: 90px; height: auto; transition: transform .4s ease; }
 #logo:hover img { transform: rotate(-8deg) scale(1.05); }
 #menuButton { order: 2;
               font-size: 1.6em;
