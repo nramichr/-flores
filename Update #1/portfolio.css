@@ -31,7 +31,7 @@ a:hover { color: var(--navy); }
 
 img { max-width: 100%; height: auto; display: block; }
 
-/* monospace label above headings */
+
 .eyebrow { font-family: "IBM Plex Mono", Consolas, monospace;
            text-transform: uppercase;
            letter-spacing: .08em;
@@ -78,14 +78,14 @@ nav ul a { display: block;
            transition: background-color .25s ease; }
 nav ul a:hover, nav ul a.active { background-color: #A8DEE2; color: var(--ink); }
 
-/* ---------- Main ---------- */
+
 main { display: block; }
 .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
 .section { padding: 50px 0; }
 .band { background-color: var(--gray); padding: 50px 0; text-align: center; }
 .band .lead { margin: 0 auto 1em; }
 
-/* hero */
+
 #hero { display: flex;
         flex-direction: column;
         gap: 30px;
@@ -224,7 +224,7 @@ main { display: block; }
 .projectlist small { font-family: "IBM Plex Mono", Consolas, monospace;
                      text-transform: uppercase; color: var(--soft); margin-right: 12px; }
 
-/* awards */
+
 .awards { list-style: none; padding: 0; margin: 0; text-align: left;
           display: flex; flex-direction: column; gap: 16px; }
 .award { display: flex; gap: 18px; align-items: flex-start;
@@ -242,7 +242,7 @@ main { display: block; }
 .seemore { display: inline-block; margin-top: 1.4em; font-family: "IBM Plex Mono", Consolas, monospace;
            text-transform: uppercase; font-size: .85em; letter-spacing: .06em; }
 
-/* skills table */
+
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
 caption { text-align: left; font-weight: 700; padding: .5em 0; }
@@ -252,11 +252,10 @@ th { font-family: "IBM Plex Mono", Consolas, monospace;
      letter-spacing: .08em; border-bottom: 2px solid var(--teal); }
 tr:hover td { background-color: var(--gray); }
 
-/* experience */
+
 .job { border-left: 3px solid var(--teal); padding-left: 18px; margin-bottom: 30px; }
 .job .when { font-family: "IBM Plex Mono", Consolas, monospace; color: var(--muted); font-size: .85em; margin: 0; }
 
-/* forms */
 form { display: flex; flex-direction: column; gap: 6px; max-width: 540px; }
 label { font-family: "IBM Plex Mono", Consolas, monospace;
         text-transform: uppercase; font-size: .8em; letter-spacing: .08em;
@@ -290,7 +289,7 @@ footer a { color: var(--teal); text-decoration: none;
 footer a:hover { color: var(--white); }
 footer .small { color: var(--soft); font-size: .85em; }
 
-/* fade in on scroll */
+/* This fade function was copied from the Hugo theme */
 .fade { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s ease; }
 .fade.show { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
