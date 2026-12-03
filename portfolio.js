@@ -1,4 +1,5 @@
-// Most of this is from Hugo Repository as it's open source and you're able to leverage it. 
+// Most of this is from Hugo Repository as it's open source and you're able to leverage it.
+// ScrollCue was also used from the scrollcue repository as it's open source and you're able to leverage it.
 // Although the Marquee and Heatmap aren't my own code or from the Hugo Repo, I did modify it to fit my needs.
 // Leveraged online research for creating both functions.
 // I'm more familiar with Python so understanding js was kinda easy but still a challenge.
