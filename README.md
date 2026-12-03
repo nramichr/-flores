@@ -21,7 +21,7 @@ My personal portfolio site, built for SDEV 153. It pulls my projects, awards, an
 Download or clone the repo, then open `index.html` in any browser. No installs needed.
 
 ## Credits
-Layout inspired by [visualcinnamon.com](https://www.visualcinnamon.com/). All code, graphics, and text are my own.
+Layout inspired by [visualcinnamon.com](https://www.visualcinnamon.com/).
 
 ## Contact
 - [LinkedIn](https://www.linkedin.com/in/flores1212)
