@@ -305,7 +305,7 @@ footer .small { color: var(--soft); font-size: .85em; }
   #hero h1 { font-size: 3.4em; }
   .tile { flex: 1 1 50%; max-width: 50%; }
   .intro { flex-direction: row; align-items: center; }
-  .writeup { flex-direction: row; align-items: center; }
+  .writeup { flex-direction: row; align-items: auto; }
   .writeup img { width: 50%; }
   .gallery .photos { flex-direction: row; }
   .gallery .pair { flex: 1 1 0; }
