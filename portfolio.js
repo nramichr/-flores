@@ -54,16 +54,24 @@ if (heatmap) {
     }
 }
 
-let marquee = document.querySelector(".marquee");
-if (marquee && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    let track = marquee.querySelector(".track");
-    track.querySelectorAll("img").forEach(function(img) {
-        let copy = img.cloneNode();
-        copy.alt = "";
-        copy.setAttribute("aria-hidden", "true");
-        track.appendChild(copy);
+let marquees = document.querySelectorAll(".marquee");
+let pixelsPerSecond = 35;
+
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    marquees.forEach(function(marquee) {
+        let track = marquee.querySelector(".track");
+
+        track.querySelectorAll("img").forEach(function(img) {
+            let copy = img.cloneNode();
+            copy.alt = "";
+            copy.setAttribute("aria-hidden", "true");
+            track.appendChild(copy);
+        });
+
+        let duration = track.scrollWidth / 2 / pixelsPerSecond;
+        track.style.animationDuration = duration + "s";
+        marquee.classList.add("moving");
     });
-    marquee.classList.add("moving");
 }
 
 let fadeItems = document.querySelectorAll(".fade");
