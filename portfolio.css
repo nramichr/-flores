@@ -274,7 +274,6 @@ form .button { align-self: flex-start; margin-top: 16px; }
 #mobile { display: inline; }
 #desktop { display: none; }
 
-
 footer { background-color: var(--ink);
          color: var(--white);
          text-align: center;
