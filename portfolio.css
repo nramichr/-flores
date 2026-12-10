@@ -105,7 +105,7 @@ main { display: block; }
                 border-radius: 4px;
                 background-color: var(--gray);
                 transition: background-color 1.2s ease, transform .3s ease; }
-#heatmap span:hover { transform: scale(1.35); }
+#heatmap span:hover { transform: scale(1.20); }
 
 .button { display: inline-block;
           background-color: var(--cyan);
