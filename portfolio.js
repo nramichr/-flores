@@ -99,37 +99,3 @@ if (skillFilter) {
         });
     };
 }
-
-let contactForm = document.getElementById("contactForm");
-if (contactForm) {
-    contactForm.onsubmit = function(event) {
-        event.preventDefault();
-        let name = document.getElementById("myName").value.trim();
-        let email = document.getElementById("myEmail").value.trim();
-        let message = document.getElementById("myMessage").value.trim();
-        let ok = true;
-
-        document.getElementById("nameError").textContent = "";
-        document.getElementById("emailError").textContent = "";
-        document.getElementById("messageError").textContent = "";
-
-        if (name === "") {
-            document.getElementById("nameError").textContent = "Please enter your name.";
-            ok = false;
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            document.getElementById("emailError").textContent = "Please enter a valid email.";
-            ok = false;
-        }
-        if (message.length < 10) {
-            document.getElementById("messageError").textContent = "Message should be at least 10 characters.";
-            ok = false;
-        }
-
-        if (ok) {
-            document.getElementById("formMessage").textContent =
-                `Thanks, ${name}! Your message is ready. I'll get back to you at ${email}.`;
-            contactForm.reset();
-        }
-    };
-}

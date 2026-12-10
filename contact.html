@@ -45,28 +45,24 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <p class="eyebrow">Say hello</p>
         <h1>Let's talk.</h1>
         <p class="lead">Recruiters, classmates, or anyone I met at an event, send me a message and I'll get back to you.</p>
-        <form id="contactForm" class="fade" novalidate>
+        <form class="fade" action="https://formspree.io/f/xwlbvjba" method="POST">
           <label for="myName">Name</label>
-          <input type="text" id="myName" name="myName" autocomplete="name">
-          <span class="error" id="nameError"></span>
+          <input type="text" id="myName" name="name" autocomplete="name" required>
 
           <label for="myEmail">Email</label>
-          <input type="email" id="myEmail" name="myEmail" autocomplete="email">
-          <span class="error" id="emailError"></span>
+          <input type="email" id="myEmail" name="email" autocomplete="email" required>
 
           <label for="myMessage">Message</label>
-          <textarea id="myMessage" name="myMessage" rows="6"></textarea>
-          <span class="error" id="messageError"></span>
+          <textarea id="myMessage" name="message" rows="6" minlength="10" required></textarea>
 
           <button class="button" type="submit">Send message</button>
-          <p id="formMessage" aria-live="polite"></p>
         </form>
       </section>
 
       <section class="band fade">
         <div class="container">
           <h2>Other ways to reach me</h2>
-          <p class="lead"><a href="mailto:chris.ram@me.com">Email</a> | <a href="https://www.linkedin.com/in/flores1212">LinkedIn</a></p>
+          <p class="lead"><a href="mailto:chris.ram@me.com?cc=flowersbeat21@gmail.com">Email</a> | <a href="https://www.linkedin.com/in/flores1212">LinkedIn</a></p>
         </div>
       </section>
     </main>
@@ -76,7 +72,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <li><a href="https://public.tableau.com/app/profile/christian.ramirez.flores">Tableau Public</a></li>
         <li><a href="https://github.com/nramichr">GitHub</a></li>
       </ul>
-      <a href="mailto:chris.ram@me.com">Email</a>
+      <a href="mailto:chris.ram@me.com?cc=flowersbeat21@gmail.com">Email</a>
       <p class="small">&copy; <span id="year">2026</span> Christian Ramirez-Flores. Built with HTML, CSS, and JavaScript.</p>
     </footer>
   </div>
