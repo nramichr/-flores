@@ -141,7 +141,7 @@ main { display: block; }
         overflow: hidden;
         background-color: var(--ink); }
 .tile img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover;
-            transition: transform .5s ease; }
+            transition: transform 1s ease; }
 .tile .overlay { position: absolute;
                  inset: 0;
                  display: flex;
