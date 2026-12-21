@@ -16,6 +16,7 @@ if (menuButton && siteNav) {
 
 let page = location.pathname.split("/").pop() || "index.html";
 if (page === "tableau.html" || page === "python.html") { page = "projects.html"; }
+if (page === "tableau-es.html" || page === "python-es.html") { page = "projects-es.html"; }
 document.querySelectorAll("nav ul a").forEach(function(link) {
     if (link.getAttribute("href") === page) {
         link.classList.add("active");
@@ -26,6 +27,63 @@ document.querySelectorAll("nav ul a").forEach(function(link) {
 
 let year = document.getElementById("year");
 if (year) { year.textContent = new Date().getFullYear(); }
+
+let languageToggle = document.querySelector(".language-toggle");
+if (languageToggle) {
+    let currentPage = location.pathname.split("/").pop() || "index.html";
+    let isSpanish = document.documentElement.lang === "es";
+    let englishPage = isSpanish ? currentPage.replace("-es.html", ".html") : currentPage;
+    let spanishPage = englishPage.replace(".html", "-es.html");
+    languageToggle.addEventListener("click", function() {
+        let targetPage = isSpanish ? englishPage : spanishPage;
+        let targetUrl = targetPage + location.search + location.hash;
+        let wrapper = document.getElementById("wrapper");
+        let hasNavigated = false;
+        function navigateToLanguagePage() {
+            if (hasNavigated) { return; }
+            hasNavigated = true;
+            location.assign(targetUrl);
+        }
+        if (languageToggle.disabled) { return; }
+        languageToggle.disabled = true;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !wrapper) {
+            navigateToLanguagePage();
+            return;
+        }
+        let fallbackTimer = window.setTimeout(navigateToLanguagePage, 1000);
+        wrapper.addEventListener("animationend", function(event) {
+            if (event.target === wrapper && event.animationName === "language-disintegrate") {
+                window.clearTimeout(fallbackTimer);
+                navigateToLanguagePage();
+            }
+        }, { once: true });
+        document.body.classList.add("language-transition-out");
+    });
+}
+
+let floatingTools = document.querySelector(".floating-tools");
+let pageFooter = document.querySelector("footer");
+if (floatingTools && pageFooter) {
+    let contrastFrame = null;
+    function updateFloatingToolsContrast() {
+        contrastFrame = null;
+        let toolsRect = floatingTools.getBoundingClientRect();
+        let footerRect = pageFooter.getBoundingClientRect();
+        let overlapsFooter = toolsRect.bottom > footerRect.top &&
+            toolsRect.top < footerRect.bottom &&
+            toolsRect.right > footerRect.left &&
+            toolsRect.left < footerRect.right;
+        floatingTools.classList.toggle("on-dark", overlapsFooter);
+    }
+    function scheduleFloatingToolsContrastUpdate() {
+        if (contrastFrame === null) {
+            contrastFrame = window.requestAnimationFrame(updateFloatingToolsContrast);
+        }
+    }
+    window.addEventListener("scroll", scheduleFloatingToolsContrastUpdate, { passive: true });
+    window.addEventListener("resize", scheduleFloatingToolsContrastUpdate);
+    updateFloatingToolsContrast();
+}
 
 let heatmap = document.getElementById("heatmap");
 if (heatmap) {
