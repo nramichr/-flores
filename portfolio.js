@@ -313,6 +313,119 @@ if (floatingTools && pageFooter) {
     updateFloatingToolsContrast();
 }
 
+if (document.body.classList.contains("homepage")) {
+    let backgroundCanvas = document.createElement("canvas");
+    backgroundCanvas.className = "homepage-background";
+    backgroundCanvas.setAttribute("aria-hidden", "true");
+    document.body.insertBefore(backgroundCanvas, document.body.firstChild);
+
+    let backgroundContext = backgroundCanvas.getContext("2d");
+    if (!backgroundContext) {
+        console.error("Could not create the homepage particle background.");
+        backgroundCanvas.remove();
+    } else {
+        let backgroundWidth = 0;
+        let backgroundHeight = 0;
+        let pixelRatio = 1;
+        let lastFrame = 0;
+        let particles = [];
+        let particleColors = ["#44C0C9", "#00A6D6", "#44C0C9", "#1F3F8F"];
+        let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function createBackgroundParticle() {
+            return {
+                x: Math.random() * backgroundWidth,
+                y: Math.random() * backgroundHeight,
+                radius: 1.3 + Math.random() * .9,
+                alpha: .45 + Math.random() * .3,
+                color: particleColors[Math.floor(Math.random() * particleColors.length)],
+                phase: Math.random() * Math.PI * 2,
+                speedX: (Math.random() - .5) * 8,
+                speedY: (Math.random() - .5) * 8
+            };
+        }
+
+        function drawBackgroundParticles(time) {
+            backgroundContext.clearRect(0, 0, backgroundWidth, backgroundHeight);
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    let first = particles[i];
+                    let second = particles[j];
+                    let distance = Math.hypot(first.x - second.x, first.y - second.y);
+                    if (distance < 145) {
+                        backgroundContext.globalAlpha = (1 - distance / 145) * .09;
+                        backgroundContext.strokeStyle = "#44C0C9";
+                        backgroundContext.beginPath();
+                        backgroundContext.moveTo(first.x, first.y);
+                        backgroundContext.lineTo(second.x, second.y);
+                        backgroundContext.stroke();
+                    }
+                }
+            }
+            particles.forEach(function(particle) {
+                let pulse = reducedMotion ? 1 : .82 + .18 * Math.sin(time * .001 + particle.phase);
+                backgroundContext.globalAlpha = particle.alpha * pulse;
+                backgroundContext.fillStyle = particle.color;
+                backgroundContext.beginPath();
+                backgroundContext.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                backgroundContext.fill();
+            });
+            backgroundContext.globalAlpha = 1;
+        }
+
+        function resizeBackgroundCanvas() {
+            let previousWidth = backgroundWidth;
+            let previousHeight = backgroundHeight;
+            backgroundWidth = window.innerWidth;
+            backgroundHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+            pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+            backgroundCanvas.width = Math.round(backgroundWidth * pixelRatio);
+            backgroundCanvas.height = Math.round(backgroundHeight * pixelRatio);
+            backgroundCanvas.style.width = backgroundWidth + "px";
+            backgroundCanvas.style.height = backgroundHeight + "px";
+            backgroundContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+            let particleCount = Math.min(180, Math.max(24, Math.round(backgroundWidth * backgroundHeight / 35000)));
+            while (particles.length < particleCount) {
+                particles.push(createBackgroundParticle());
+            }
+            particles.length = particleCount;
+            if (previousWidth && previousHeight) {
+                particles.forEach(function(particle) {
+                    particle.x *= backgroundWidth / previousWidth;
+                    particle.y *= backgroundHeight / previousHeight;
+                });
+            }
+            drawBackgroundParticles(performance.now());
+        }
+
+        function animateBackground(time) {
+            let elapsed = lastFrame ? Math.min((time - lastFrame) / 1000, .05) : 0;
+            lastFrame = time;
+            particles.forEach(function(particle) {
+                particle.x += particle.speedX * elapsed;
+                particle.y += particle.speedY * elapsed;
+                if (particle.x < -2) { particle.x = backgroundWidth + 2; }
+                if (particle.x > backgroundWidth + 2) { particle.x = -2; }
+                if (particle.y < -2) { particle.y = backgroundHeight + 2; }
+                if (particle.y > backgroundHeight + 2) { particle.y = -2; }
+            });
+            drawBackgroundParticles(time);
+            window.requestAnimationFrame(animateBackground);
+        }
+
+        window.addEventListener("resize", resizeBackgroundCanvas);
+        if (window.ResizeObserver) {
+            let pageSizeObserver = new ResizeObserver(resizeBackgroundCanvas);
+            pageSizeObserver.observe(document.body);
+        }
+        resizeBackgroundCanvas();
+        if (!reducedMotion) {
+            window.requestAnimationFrame(animateBackground);
+        }
+    }
+}
+
 let heatmap = document.getElementById("heatmap");
 if (heatmap) {
     let colors = ["#F2F2F2", "#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];

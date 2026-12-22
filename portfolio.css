@@ -20,6 +20,15 @@ body { margin: 0;
        font-family: "Outfit", "Segoe UI", Arial, sans-serif;
        font-size: 1.08em;
        line-height: 1.6; }
+body.homepage { position: relative; isolation: isolate; }
+.homepage-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
 
 h1, h2, h3 { line-height: 1.15; font-weight: 700; }
 h1 { font-size: 2.5em; margin: 0 0 .4em; }
