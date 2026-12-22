@@ -383,12 +383,12 @@ footer .small { color: var(--soft); font-size: .85em; }
 .floating-tools.on-dark .language-option:not(.selected),
 .floating-tools.on-dark .back-to-top { color: var(--white); }
 
-.language-transition-pending #wrapper { visibility: hidden; }
-.language-transition-layer { position: fixed;
-                             inset: 0;
-                             z-index: 1000;
-                             display: block;
-                             pointer-events: none; }
+html.language-transition-running #wrapper,
+html.language-transition-pending #wrapper { pointer-events: none; }
+html.language-transition-pending #wrapper { opacity: 0; }
+.language-transition-word { display: inline-block;
+                            white-space: nowrap;
+                            transform-origin: center; }
 
 /* fade in on scroll */
 .fade { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s ease; }
