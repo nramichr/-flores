@@ -285,6 +285,136 @@ function clearLanguageTransition() {
     languageTransition = null;
 }
 
+// Keeps the reader in the same spot when the language changes. The English and Spanish pages share
+// one structure but their text is different lengths, so instead of a raw pixel offset the position is
+// stored as "which section, and how far through it" and matched up again on the other page.
+const languageScrollStorageKey = "portfolio-language-scroll";
+const languageScrollLandmarkSelector = "#wrapper h1, #wrapper h2, #wrapper h3, #wrapper section, #wrapper article, " +
+    "#wrapper .job, #wrapper .tile, #wrapper form, #wrapper table, #wrapper footer, " +
+    "#wrapper p, #wrapper li, #wrapper tr, #wrapper blockquote, #wrapper figure";
+let incomingLanguageScroll = null;
+let incomingLanguageScrollTop = null;
+
+function getLanguageScrollLandmarks() {
+    return Array.from(document.querySelectorAll(languageScrollLandmarkSelector)).filter(function(element) {
+        return element.offsetParent !== null && element.offsetHeight > 0 &&
+            !element.closest(".project-carousel, .project-detail-overlay, nav, .language-toggle");
+    });
+}
+
+// Layout position that ignores transforms, so the scroll-reveal slide doesn't throw the numbers off.
+function getLanguageScrollBox(element) {
+    let top = 0;
+    for (let node = element; node; node = node.offsetParent) {
+        top += node.offsetTop;
+    }
+    return { top: top, height: element.offsetHeight };
+}
+
+function saveLanguageScroll(targetUrl) {
+    try {
+        let scrollTop = window.scrollY;
+        let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        let landmarks = getLanguageScrollLandmarks();
+        let record = {
+            target: new URL(targetUrl, location.href).pathname,
+            at: Date.now(),
+            top: scrollTop,
+            ratio: maxScroll ? scrollTop / maxScroll : 0,
+            atBottom: maxScroll > 0 && scrollTop >= maxScroll - 4,
+            count: landmarks.length,
+            mode: "inside",
+            index: -1,
+            fraction: 0,
+            delta: 0
+        };
+        // The last section in document order that spans the top of the screen is the most specific one.
+        landmarks.forEach(function(element, index) {
+            let box = getLanguageScrollBox(element);
+            if (box.top <= scrollTop && box.top + box.height > scrollTop) {
+                record.index = index;
+                record.fraction = (scrollTop - box.top) / box.height;
+            }
+        });
+        if (record.index >= 0) {
+            // If the top of the screen sits in the gap between the blocks of a larger section, stretching the
+            // whole section would drift. Spacing doesn't change between languages, so measure in pixels instead.
+            let container = landmarks[record.index];
+            let containerBox = getLanguageScrollBox(container);
+            let anchorIndex = -1;
+            let anchorBottom = -Infinity;
+            landmarks.forEach(function(element, index) {
+                if (index <= record.index || !container.contains(element)) { return; }
+                let box = getLanguageScrollBox(element);
+                if (box.top + box.height <= scrollTop && box.top + box.height >= anchorBottom) {
+                    anchorIndex = index;
+                    anchorBottom = box.top + box.height;
+                }
+            });
+            let hasChildren = landmarks.some(function(element, index) {
+                return index > record.index && container.contains(element);
+            });
+            if (anchorIndex >= 0) {
+                record.mode = "after";
+                record.index = anchorIndex;
+                record.delta = scrollTop - anchorBottom;
+            } else if (hasChildren) {
+                record.mode = "from-top";
+                record.delta = scrollTop - containerBox.top;
+            }
+        }
+        sessionStorage.setItem(languageScrollStorageKey, JSON.stringify(record));
+    } catch (error) {
+        console.error("Could not remember the scroll position for the language switch.", error);
+    }
+}
+
+function readIncomingLanguageScroll() {
+    try {
+        let raw = sessionStorage.getItem(languageScrollStorageKey);
+        if (!raw) { return null; }
+        sessionStorage.removeItem(languageScrollStorageKey);
+        let record = JSON.parse(raw);
+        // Ignore a leftover record that was meant for a different page or is old.
+        if (!record || record.target !== location.pathname || Date.now() - record.at > 15000) { return null; }
+        return record;
+    } catch (error) {
+        console.error("Could not read the scroll position for the language switch.", error);
+        return null;
+    }
+}
+
+// Called a few times while the new page settles (fonts and images can change heights); it stops
+// trying once the reader scrolls on their own or the page has been open for a few seconds.
+function applyIncomingLanguageScroll() {
+    let record = incomingLanguageScroll;
+    if (!record || performance.now() > 5000) { return; }
+    if (incomingLanguageScrollTop !== null && Math.abs(window.scrollY - incomingLanguageScrollTop) > 40) { return; }
+    let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    let landmarks = getLanguageScrollLandmarks();
+    let top;
+    if (record.top <= 4) {
+        top = 0;
+    } else if (record.atBottom) {
+        top = maxScroll;
+    } else if (record.index >= 0 && record.count === landmarks.length && landmarks[record.index]) {
+        let box = getLanguageScrollBox(landmarks[record.index]);
+        if (record.mode === "after") {
+            top = box.top + box.height + record.delta;
+        } else if (record.mode === "from-top") {
+            top = box.top + record.delta;
+        } else {
+            top = box.top + record.fraction * box.height;
+        }
+    } else if (record.index < 0) {
+        top = record.top;
+    } else {
+        top = record.ratio * maxScroll;
+    }
+    window.scrollTo({ top: Math.round(Math.min(Math.max(top, 0), maxScroll)), left: 0, behavior: "instant" });
+    incomingLanguageScrollTop = window.scrollY;
+}
+
 let languageToggle = document.querySelector(".language-toggle");
 if (languageToggle) {
     let currentPage = location.pathname.split("/").pop() || "index.html";
@@ -297,6 +427,8 @@ if (languageToggle) {
         let targetPage = isSpanish ? englishPage : spanishPage;
         let targetUrl = targetPage + location.search + location.hash;
         let wrapper = document.getElementById("wrapper");
+        // Measured before the transition touches the page, since it wraps words and can nudge the layout.
+        saveLanguageScroll(targetUrl);
         languageToggle.disabled = true;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !wrapper) {
             location.assign(targetUrl);
@@ -355,6 +487,8 @@ function startIncomingLanguageTransition() {
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready;
             }
+            // The page is put back where the reader was before the pieces are measured.
+            applyIncomingLanguageScroll();
             // Everything starts invisible and gathers itself back together.
             await runLanguageTransition(wrapper, "in", function() {
                 root.classList.remove("language-transition-pending");
@@ -1411,6 +1545,19 @@ if (skillFilter) {
     };
 }
 
+incomingLanguageScroll = readIncomingLanguageScroll();
+if (incomingLanguageScroll) {
+    applyIncomingLanguageScroll();
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(applyIncomingLanguageScroll); }
+    if (document.readyState === "complete") {
+        applyIncomingLanguageScroll();
+    } else {
+        window.addEventListener("load", function() {
+            applyIncomingLanguageScroll();
+            window.requestAnimationFrame(applyIncomingLanguageScroll);
+        });
+    }
+}
 startIncomingLanguageTransition();
 
 
