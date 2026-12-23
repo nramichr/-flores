@@ -52,20 +52,51 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <a class="button" href="javascript.html">JavaScript Projects</a>
         </div>
       </section>
-      <section id="list" class="section container fade">
-        <h2>All projects</h2>
-        <ul class="projectlist">
-          <li><small>Tableau</small><a href="tableau.html">Spotify Global Top 50 holiday dashboard</a></li>
-          <li><small>Tableau</small><a href="tableau.html">2024 Paris Olympic Medals</a></li>
-          <li><small>Tableau</small><a href="tableau.html">Monkeypox Outbreak</a></li>
-          <li><small>Tableau</small><a href="tableau.html">Top 100 Independent Restaurants</a></li>
-          <li><small>Tableau</small><a href="tableau.html">The Open University Analysis</a></li>
-          <li><small>Python</small><a href="python.html">Dry Eye Disease Detection utilizing Machine Learning</a></li>
-          <li><small>JavaScript</small><a href="javascript.html">LinkedIn Industry Badge Chrome Extension</a></li>
-          <li><small>HTML/CSS/JavaScript</small><a href="https://github.com/nramichr/-flores">This portfolio website!</a></li>
-        </ul>
+      <section id="project-gallery" class="project-gallery" data-project-gallery aria-labelledby="project-gallery-heading">
+        <div class="project-gallery-inner container">
+          <div class="project-gallery-topline">
+            <p class="project-gallery-kicker">All projects</p>
+          </div>
+          <h2 id="project-gallery-heading" class="sr-only">All projects</h2>
+          <div class="project-carousel" data-project-carousel role="region" aria-roledescription="carousel" aria-label="All projects carousel" aria-describedby="project-carousel-help" tabindex="0">
+            <div class="project-carousel-track" data-carousel-track></div>
+          </div>
+          <div class="project-gallery-controls">
+            <button class="project-carousel-control previous" type="button" data-carousel-step="-1" aria-label="Previous project"><span aria-hidden="true">&larr;</span></button>
+            <div class="project-gallery-scrubber">
+              <span class="project-gallery-count" data-gallery-count>01</span>
+              <div class="project-gallery-ticks" data-gallery-ticks aria-hidden="true"></div>
+              <span class="project-gallery-count" data-gallery-total>08</span>
+            </div>
+            <button class="project-carousel-control next" type="button" data-carousel-step="1" aria-label="Next project"><span aria-hidden="true">&rarr;</span></button>
+          </div>
+          <div class="project-gallery-bottom">
+            <div>
+              <p class="project-gallery-label">In focus</p>
+              <h2 class="project-gallery-title" data-gallery-title></h2>
+              <p class="project-gallery-subtitle" data-gallery-tags></p>
+            </div>
+            <p id="project-carousel-help" class="project-gallery-help">Use the wheel, drag, swipe, or arrow keys to explore.</p>
+          </div>
+        </div>
       </section>
     </main>
+    <div class="project-detail-overlay" data-project-dialog hidden>
+      <section class="project-detail-panel" role="dialog" aria-modal="true" aria-labelledby="project-detail-title" aria-describedby="project-detail-description" tabindex="-1">
+        <button class="project-detail-close" type="button" data-detail-close aria-label="Close project details"><span aria-hidden="true">&times;</span></button>
+        <div class="project-detail-copy">
+          <p class="project-detail-category" data-detail-category></p>
+          <h2 id="project-detail-title" data-detail-title></h2>
+          <p id="project-detail-description" data-detail-description></p>
+          <ul class="project-detail-tags" data-detail-tags aria-label="Project tags"></ul>
+          <a class="project-detail-link" data-detail-link href="projects.html">View project</a>
+          <button class="project-detail-back" type="button" data-detail-back>Back to projects</button>
+        </div>
+        <div class="project-detail-visual" data-detail-visual>
+          <img data-detail-image src="images/project-placeholder.svg" alt="">
+        </div>
+      </section>
+    </div>
     <footer>
       <ul>
         <li><a href="https://www.linkedin.com/in/flores1212">LinkedIn</a></li>

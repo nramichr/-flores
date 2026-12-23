@@ -29,55 +29,10 @@ let year = document.getElementById("year");
 if (year) { year.textContent = new Date().getFullYear(); }
 
 const languageTransitionStorageKey = "portfolio-language-transition";
-let languageTransitionLibrariesPromise = null;
-
-function loadLanguageTransitionLibrary(url, globalName) {
-    if (window[globalName]) { return Promise.resolve(); }
-    return new Promise(function(resolve, reject) {
-        let script = document.createElement("script");
-        let settled = false;
-        let timeout = window.setTimeout(function() {
-            finish(new Error("Timed out loading " + globalName + "."));
-        }, 10000);
-
-        function finish(error) {
-            if (settled) { return; }
-            settled = true;
-            window.clearTimeout(timeout);
-            if (error) {
-                script.remove();
-                reject(error);
-                return;
-            }
-            if (!window[globalName]) {
-                reject(new Error(globalName + " did not expose its expected global."));
-                return;
-            }
-            resolve();
-        }
-
-        script.async = true;
-        script.onload = function() { finish(); };
-        script.onerror = function() {
-            finish(new Error("Failed to load " + globalName + "."));
-        };
-        script.src = url;
-        document.head.appendChild(script);
-    });
-}
-
-function ensureLanguageTransitionLibrary() {
-    if (!languageTransitionLibrariesPromise) {
-        languageTransitionLibrariesPromise = loadLanguageTransitionLibrary(
-            "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js",
-            "gsap"
-        );
-    }
-    return languageTransitionLibrariesPromise;
-}
-
-const languageTransitionVisualSelector =
-    ".tile, .button, .job, #heatmap, img, input, textarea, select, .language-toggle, .back-to-top, #menuButton";
+// The floating language and back-to-top buttons are left out so they stay put during the transition.
+const languageTransitionVisualSelector = ".tile, .button, .job, .project-card, #heatmap, img, input, textarea, select, #menuButton";
+const languageTransitionPalette = ["#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];
+let languageTransition = null;
 
 function languageTransitionRectIsVisible(rect) {
     return rect.width > 0 && rect.height > 0 &&
@@ -93,6 +48,7 @@ function showVisibleFadeItems(wrapper) {
     });
 }
 
+// Wraps every visible word in a span and collects the visible pictures, buttons and tiles.
 function createLanguageTransitionPieces(wrapper, wrappedWords) {
     showVisibleFadeItems(wrapper);
     let pieces = Array.from(wrapper.querySelectorAll(languageTransitionVisualSelector))
@@ -111,7 +67,7 @@ function createLanguageTransitionPieces(wrapper, wrappedWords) {
     textNodes.forEach(function(node) {
         let parent = node.parentElement;
         if (!parent || parent.closest(
-            "script, style, noscript, textarea, select, option, svg, .sr-only, [aria-hidden='true']"
+            "script, style, noscript, textarea, select, option, svg, .sr-only, [aria-hidden='true'], .language-toggle, .back-to-top"
         ) || parent.closest(languageTransitionVisualSelector)) {
             return;
         }
@@ -140,11 +96,6 @@ function createLanguageTransitionPieces(wrapper, wrappedWords) {
         });
         node.parentNode.replaceChild(fragment, node);
     });
-
-    for (let index = pieces.length - 1; index > 0; index--) {
-        let otherIndex = Math.floor(Math.random() * (index + 1));
-        [pieces[index], pieces[otherIndex]] = [pieces[otherIndex], pieces[index]];
-    }
     return pieces;
 }
 
@@ -154,48 +105,184 @@ function restoreLanguageTransitionWords(words, wrapper) {
             word.parentNode.replaceChild(document.createTextNode(word.textContent), word);
         }
     });
-    wrapper.normalize();
+    if (wrapper) { wrapper.normalize(); }
 }
 
-function animateLanguageTransitionPieces(pieces, direction, beforeStart) {
+// Picks colors for a picture's dust from the picture itself.
+function sampleLanguageImageColors(image) {
+    try {
+        let size = 16;
+        let canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        let context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0, size, size);
+        let data = context.getImageData(0, 0, size, size).data;
+        let colors = [];
+        for (let index = 0; index < data.length; index += 4) {
+            if (data[index + 3] > 30) {
+                colors.push("rgb(" + data[index] + "," + data[index + 1] + "," + data[index + 2] + ")");
+            }
+        }
+        if (colors.length) { return colors; }
+    } catch (error) {
+        // Cross-origin pictures cannot be read; the palette below is used instead.
+    }
+    return languageTransitionPalette;
+}
+
+function languagePieceColors(piece, isWord) {
+    let style = window.getComputedStyle(piece);
+    if (isWord) { return [style.color]; }
+    let image = piece.tagName === "IMG" ? piece : piece.querySelector("img");
+    if (image) { return sampleLanguageImageColors(image); }
+    let background = style.backgroundColor;
+    if (background && background !== "rgba(0, 0, 0, 0)" && background !== "transparent") { return [background]; }
+    return languageTransitionPalette;
+}
+
+// One animation per piece plus a cloud of dust that bursts off it (out) or gathers into it (in).
+function setupLanguageTransition(pieces, direction) {
+    let sweep = 420;
+    let animations = [];
+    let particles = [];
+    let total = 0;
+    let width = window.innerWidth;
+    pieces.forEach(function(piece) {
+        let rect = piece.getBoundingClientRect();
+        if (!languageTransitionRectIsVisible(rect)) { return; }
+        let isWord = piece.classList.contains("language-transition-word");
+        let delay = ((rect.left + rect.width / 2) / width) * sweep + Math.random() * 90;
+        let drift = isWord ? 5 : 10;
+        let from = { opacity: 1, transform: "none" };
+        let to = { opacity: 0, transform: "translate(" + ((Math.random() - .3) * drift) + "px, " + ((Math.random() - .5) * drift) + "px)" };
+        if (piece.classList.contains("project-card")) {
+            // The ring cards keep their own 3D pose, so they only fade.
+            from = { opacity: 1 };
+            to = { opacity: 0 };
+        }
+        animations.push(piece.animate(direction === "out" ? [from, to] : [to, from], {
+            duration: direction === "out" ? 300 : 360,
+            delay: delay,
+            easing: direction === "out" ? "ease-in" : "ease-out",
+            fill: "both"
+        }));
+        total = Math.max(total, delay + 360);
+
+        let colors = languagePieceColors(piece, isWord);
+        let count = isWord
+            ? Math.min(80, Math.max(10, Math.round(rect.width / 2)))
+            : Math.min(300, Math.max(16, Math.round(rect.width * rect.height / 130)));
+        for (let index = 0; index < count; index++) {
+            // About one speck in eight is a bigger, glowing teal sparkle.
+            let sparkle = Math.random() < .13;
+            let angle = Math.random() * Math.PI * 2;
+            let distance = 40 + Math.random() * 170;
+            let life = 480 + Math.random() * 440;
+            let startX = rect.left + Math.random() * rect.width;
+            let startY = rect.top + Math.random() * rect.height;
+            let farX = startX + Math.cos(angle) * distance + 55;
+            let farY = startY + Math.sin(angle) * distance - 24;
+            let begin = direction === "out"
+                ? delay + Math.random() * 140
+                : Math.max(0, delay - life * .55 + Math.random() * 140);
+            particles.push({
+                fromX: direction === "out" ? startX : farX,
+                fromY: direction === "out" ? startY : farY,
+                toX: direction === "out" ? farX : startX,
+                toY: direction === "out" ? farY : startY,
+                arc: (Math.random() - .5) * 90,
+                color: sparkle
+                    ? languageTransitionPalette[2 + Math.floor(Math.random() * 3)]
+                    : colors[Math.floor(Math.random() * colors.length)],
+                size: sparkle ? 3 + Math.random() * 3 : 1.5 + Math.random() * 2.6,
+                sparkle: sparkle,
+                begin: begin,
+                life: life
+            });
+            total = Math.max(total, begin + life);
+        }
+    });
+    return { animations: animations, particles: particles, total: total + 40 };
+}
+
+function runLanguageTransition(wrapper, direction, beforeStart) {
     return new Promise(function(resolve, reject) {
         try {
-            if (!pieces.length) {
-                if (beforeStart) { beforeStart(); }
-                resolve();
-                return;
-            }
-            let timeline = window.gsap.timeline({ paused: true, onComplete: resolve });
-            pieces.forEach(function(piece, index) {
-                let angle = Math.random() * Math.PI * 2;
-                let scatter = {
-                    x: 40 * Math.sin(angle),
-                    y: 40 * Math.cos(angle),
-                    rotation: 30 * (Math.random() - 0.5),
-                    opacity: 0,
-                    duration: 0.75,
-                    ease: direction === "out" ? "power1.in" : "power1.out"
-                };
-                let position = (index / pieces.length) * 0.9;
-                if (direction === "out") {
-                    timeline.to(piece, scatter, position);
-                } else {
-                    timeline.fromTo(piece, scatter, {
-                        x: 0,
-                        y: 0,
-                        rotation: 0,
-                        opacity: 1,
-                        duration: 0.75,
-                        ease: "power1.out"
-                    }, position);
-                }
+            let wrappedWords = [];
+            let pieces = createLanguageTransitionPieces(wrapper, wrappedWords);
+            let setup = setupLanguageTransition(pieces, direction);
+            let canvas = document.createElement("canvas");
+            canvas.setAttribute("aria-hidden", "true");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            Object.assign(canvas.style, {
+                position: "fixed", left: "0", top: "0", width: "100%", height: "100%",
+                pointerEvents: "none", zIndex: "2147483000"
             });
+            document.body.appendChild(canvas);
+            let context = canvas.getContext("2d");
+            let state = { words: wrappedWords, wrapper: wrapper, animations: setup.animations, canvas: canvas, frame: null };
+            languageTransition = state;
+            setLanguageScrollLock(true);
             if (beforeStart) { beforeStart(); }
-            timeline.play(0);
+            let startTime = performance.now();
+            function frame() {
+                let elapsed = performance.now() - startTime;
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                setup.particles.forEach(function(particle) {
+                    let local = (elapsed - particle.begin) / particle.life;
+                    if (local < 0 || local > 1) { return; }
+                    let eased = 1 - Math.pow(1 - local, 2);
+                    let alpha = direction === "out" ? 1 - local : local;
+                    let x = particle.fromX + (particle.toX - particle.fromX) * eased;
+                    // Each speck follows a curved path instead of a straight line.
+                    let y = particle.fromY + (particle.toY - particle.fromY) * eased + Math.sin(eased * Math.PI) * particle.arc;
+                    context.fillStyle = particle.color;
+                    if (particle.sparkle) {
+                        // A soft halo behind the sparkle, drawn as a larger faint square.
+                        context.globalAlpha = alpha * .22;
+                        context.fillRect(x - particle.size, y - particle.size, particle.size * 3, particle.size * 3);
+                    }
+                    context.globalAlpha = alpha;
+                    context.fillRect(x, y, particle.size, particle.size);
+                });
+                context.globalAlpha = 1;
+                if (elapsed < setup.total) {
+                    state.frame = window.requestAnimationFrame(frame);
+                } else {
+                    state.frame = null;
+                    resolve();
+                }
+            }
+            state.frame = window.requestAnimationFrame(frame);
         } catch (error) {
             reject(error);
         }
     });
+}
+
+function preventLanguageScroll(event) {
+    if (event.type === "keydown" && [" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"].indexOf(event.key) === -1) {
+        return;
+    }
+    event.preventDefault();
+}
+
+function setLanguageScrollLock(locked) {
+    let method = locked ? "addEventListener" : "removeEventListener";
+    window[method]("wheel", preventLanguageScroll, { passive: false });
+    window[method]("touchmove", preventLanguageScroll, { passive: false });
+    window[method]("keydown", preventLanguageScroll);
+}
+
+function clearLanguageTransition() {
+    setLanguageScrollLock(false);
+    if (!languageTransition) { return; }
+    if (languageTransition.frame !== null) { window.cancelAnimationFrame(languageTransition.frame); }
+    languageTransition.animations.forEach(function(animation) { animation.cancel(); });
+    languageTransition.canvas.remove();
+    restoreLanguageTransitionWords(languageTransition.words, languageTransition.wrapper);
+    languageTransition = null;
 }
 
 let languageToggle = document.querySelector(".language-toggle");
@@ -204,6 +291,7 @@ if (languageToggle) {
     let isSpanish = document.documentElement.lang === "es";
     let englishPage = isSpanish ? currentPage.replace("-es.html", ".html") : currentPage;
     let spanishPage = englishPage.replace(".html", "-es.html");
+
     languageToggle.addEventListener("click", function() {
         if (languageToggle.disabled) { return; }
         let targetPage = isSpanish ? englishPage : spanishPage;
@@ -217,34 +305,34 @@ if (languageToggle) {
 
         (async function() {
             let root = document.documentElement;
-            let wrappedWords = [];
-            let pieces = [];
             try {
-                await ensureLanguageTransitionLibrary();
                 if (document.fonts && document.fonts.ready) {
                     await document.fonts.ready;
                 }
-                pieces = createLanguageTransitionPieces(wrapper, wrappedWords);
                 sessionStorage.setItem(languageTransitionStorageKey, targetUrl);
                 root.classList.add("language-transition-running");
-                await animateLanguageTransitionPieces(pieces, "out");
+                await runLanguageTransition(wrapper, "out");
                 location.assign(targetUrl);
             } catch (error) {
+                console.error("The language transition failed; switching languages without animation.", error);
+                clearLanguageTransition();
                 root.classList.remove("language-transition-running");
-                if (window.gsap) {
-                    window.gsap.killTweensOf(pieces);
-                    window.gsap.set(pieces, { clearProps: "transform,opacity" });
-                }
-                restoreLanguageTransitionWords(wrappedWords, wrapper);
                 try {
                     sessionStorage.removeItem(languageTransitionStorageKey);
                 } catch (storageError) {
                     console.error("Could not clear the language transition state.", storageError);
                 }
-                console.error("The DOM particle transition failed; switching languages without animation.", error);
                 location.assign(targetUrl);
             }
         })();
+    });
+
+    // Coming back with the browser's back button can restore the page mid-transition.
+    window.addEventListener("pageshow", function(event) {
+        if (!event.persisted) { return; }
+        clearLanguageTransition();
+        document.documentElement.classList.remove("language-transition-running", "language-transition-pending");
+        languageToggle.disabled = false;
     });
 }
 
@@ -262,31 +350,22 @@ function startIncomingLanguageTransition() {
         return;
     }
 
-    window.requestAnimationFrame(function() {
-        window.requestAnimationFrame(async function() {
-            let wrappedWords = [];
-            let pieces = [];
-            try {
-                await ensureLanguageTransitionLibrary();
-                if (document.fonts && document.fonts.ready) {
-                    await document.fonts.ready;
-                }
-                pieces = createLanguageTransitionPieces(wrapper, wrappedWords);
-                await animateLanguageTransitionPieces(pieces, "in", function() {
-                    root.classList.remove("language-transition-pending");
-                });
-            } catch (error) {
-                console.error("The incoming DOM dissolve failed.", error);
-            } finally {
-                root.classList.remove("language-transition-pending");
-                if (window.gsap) {
-                    window.gsap.killTweensOf(pieces);
-                    window.gsap.set(pieces, { clearProps: "transform,opacity" });
-                }
-                restoreLanguageTransitionWords(wrappedWords, wrapper);
+    (async function() {
+        try {
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
             }
-        });
-    });
+            // Everything starts invisible and gathers itself back together.
+            await runLanguageTransition(wrapper, "in", function() {
+                root.classList.remove("language-transition-pending");
+            });
+        } catch (error) {
+            console.error("The incoming language transition failed.", error);
+        } finally {
+            root.classList.remove("language-transition-pending");
+            clearLanguageTransition();
+        }
+    })();
 }
 
 let floatingTools = document.querySelector(".floating-tools");
@@ -313,15 +392,15 @@ if (floatingTools && pageFooter) {
     updateFloatingToolsContrast();
 }
 
-if (document.body.classList.contains("homepage")) {
+if (document.body) {
     let backgroundCanvas = document.createElement("canvas");
-    backgroundCanvas.className = "homepage-background";
+    backgroundCanvas.className = "site-background";
     backgroundCanvas.setAttribute("aria-hidden", "true");
     document.body.insertBefore(backgroundCanvas, document.body.firstChild);
 
     let backgroundContext = backgroundCanvas.getContext("2d");
     if (!backgroundContext) {
-        console.error("Could not create the homepage particle background.");
+        console.error("Could not create the site particle background.");
         backgroundCanvas.remove();
     } else {
         let backgroundWidth = 0;
@@ -376,7 +455,7 @@ if (document.body.classList.contains("homepage")) {
         function resizeBackgroundCanvas() {
             let previousWidth = backgroundWidth;
             let previousHeight = backgroundHeight;
-            backgroundWidth = window.innerWidth;
+            backgroundWidth = document.documentElement.clientWidth;
             backgroundHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
             pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
             backgroundCanvas.width = Math.round(backgroundWidth * pixelRatio);
@@ -426,6 +505,822 @@ if (document.body.classList.contains("homepage")) {
     }
 }
 
+let projectGallery = document.querySelector("[data-project-gallery]");
+if (projectGallery) {
+    // The gallery data mirrors the projects that were previously listed below the carousel.
+    let projectGalleryProjects = [
+        {
+            name: { en: "Spotify Global Top 50 holiday dashboard", es: "Panel festivo de Spotify Global Top 50" },
+            description: {
+                en: "I tracked the Spotify Global Top 50 for Dec 5 to 11, 2025. Holiday classics jumped into the top spots, with Mariah Carey and Wham! at #2 and #3, while Taylor Swift's \"The Fate of Ophelia\" held #1. This dashboard shows how the holiday wave shifts the charts each year.",
+                es: "Di seguimiento a Spotify Global Top 50 del 5 al 11 de diciembre de 2025. Los cl\u00e1sicos festivos llegaron a los primeros puestos: Mariah Carey y Wham! ocuparon el segundo y tercer lugar, mientras que \"The Fate of Ophelia\" de Taylor Swift se mantuvo en el primero. Este panel muestra c\u00f3mo la temporada festiva modifica las listas cada a\u00f1o."
+            },
+            tags: { en: ["Tableau"], es: ["Tableau"] },
+            id: "Spotify",
+            category: "tableau",
+            date: { en: "December 2025", es: "diciembre de 2025" },
+            link: { en: "tableau.html#Spotify", es: "tableau-es.html#Spotify" },
+            action: {
+                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/SpotifyCharts_17661169471010/SpotifyDashboard" },
+                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/SpotifyCharts_17661169471010/SpotifyDashboard" }
+            },
+            image: "images/dash-spotify.jpg"
+        },
+        {
+            name: { en: "2024 Paris Olympic Medals", es: "Medallas de los Juegos Ol\u00edmpicos de Par\u00eds 2024" },
+            description: {
+                en: "I analyzed Olympic medal counts across different countries and time periods. This dashboard highlights the performance of nations in the Winter and Summer Olympics.",
+                es: "Analic\u00e9 la cantidad de medallas ol\u00edmpicas de distintos pa\u00edses y periodos. Este panel destaca el desempe\u00f1o de varias naciones en los Juegos Ol\u00edmpicos de Invierno y de Verano."
+            },
+            tags: { en: ["Tableau"], es: ["Tableau"] },
+            id: "Olympics",
+            category: "tableau",
+            date: { en: "August 2025", es: "agosto de 2025" },
+            link: { en: "tableau.html#Olympics", es: "tableau-es.html#Olympics" },
+            action: {
+                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OlympicMedalScores/TotalOlympicMedlasbyCountry-Map" },
+                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OlympicMedalScores/TotalOlympicMedlasbyCountry-Map" }
+            },
+            image: "images/dash-olympic-medals.jpg"
+        },
+        {
+            name: { en: "Monkeypox Outbreak", es: "Brote de viruela s\u00edmica" },
+            description: {
+                en: "I analyzed Monkeypox outbreak data across different regions and time periods. This dashboard provides insights into the spread and impact of the outbreak.",
+                es: "Analic\u00e9 los datos del brote de viruela s\u00edmica en distintas regiones y periodos. Este panel ofrece informaci\u00f3n sobre la propagaci\u00f3n y el impacto del brote."
+            },
+            tags: { en: ["Tableau"], es: ["Tableau"] },
+            id: "Monkeypox",
+            category: "tableau",
+            date: { en: "October 2024", es: "octubre de 2024" },
+            link: { en: "tableau.html#Monkeypox", es: "tableau-es.html#Monkeypox" },
+            action: {
+                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/ProfolioProject_1/Monkeypox" },
+                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/ProfolioProject_1/Monkeypox" }
+            },
+            image: "images/dash-mpox.jpg"
+        },
+        {
+            name: { en: "Top 100 Independent Restaurants", es: "Los 100 mejores restaurantes independientes" },
+            description: {
+                en: "I analyzed restaurant performance across different metrics and time periods. This dashboard provides insights into customer satisfaction, revenue trends, and operational efficiency.",
+                es: "Analic\u00e9 el desempe\u00f1o de varios restaurantes seg\u00fan distintas m\u00e9tricas y periodos. Este panel ofrece informaci\u00f3n sobre la satisfacci\u00f3n del cliente, las tendencias de ingresos y la eficiencia operativa."
+            },
+            tags: { en: ["Tableau"], es: ["Tableau"] },
+            id: "Restaurants",
+            category: "tableau",
+            date: { en: "April 2025", es: "abril de 2025" },
+            link: { en: "tableau.html#Restaurants", es: "tableau-es.html#Restaurants" },
+            action: {
+                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/Top100IndependantRestaurants/Homepage" },
+                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/Top100IndependantRestaurants/Homepage" }
+            },
+            image: "images/dash-restaurants.jpg"
+        },
+        {
+            name: { en: "The Open University Analysis", es: "An\u00e1lisis de The Open University" },
+            description: {
+                en: "I analyzed student performance at The Open University across different courses and time periods. This dashboard provides insights into enrollment trends, academic performance, and student engagement.",
+                es: "Analic\u00e9 el desempe\u00f1o de los estudiantes de The Open University en distintos cursos y periodos. Este panel ofrece informaci\u00f3n sobre las tendencias de inscripci\u00f3n, el rendimiento acad\u00e9mico y la participaci\u00f3n estudiantil."
+            },
+            tags: { en: ["Tableau"], es: ["Tableau"] },
+            id: "OpenUniversity",
+            category: "tableau",
+            date: { en: "August 2024", es: "agosto de 2024" },
+            link: { en: "tableau.html#OpenUniversity", es: "tableau-es.html#OpenUniversity" },
+            action: {
+                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OpenUniversity/StudentPerformance" },
+                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OpenUniversity/StudentPerformance" }
+            },
+            image: "images/dash-open-university.jpg"
+        },
+        {
+            name: {
+                en: "2024 Paris Olympic Track & Field Predictions",
+                es: "Predicciones de atletismo de los Juegos Ol\u00edmpicos de Par\u00eds 2024"
+            },
+            description: {
+                en: "I analyzed the performance of athletes in the Olympics across different sports and time periods. This dashboard provides insights into medal predictions, athlete performance, and competition trends.",
+                es: "Analic\u00e9 el desempe\u00f1o de atletas en distintas disciplinas y periodos de los Juegos Ol\u00edmpicos. Este panel ofrece informaci\u00f3n sobre las predicciones de medallas, el rendimiento de los atletas y las tendencias de la competencia."
+            },
+            tags: { en: ["Tableau"], es: ["Tableau"] },
+            id: "OlympicField",
+            category: "tableau",
+            date: { en: "August 2024", es: "agosto de 2024" },
+            link: { en: "tableau.html#OlympicField", es: "tableau-es.html#OlympicField" },
+            action: {
+                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OlympicPredictions2024/Field" },
+                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OlympicPredictions2024/Field" }
+            },
+            image: "images/dash-olympic-field.jpg"
+        },
+        {
+            name: {
+                en: "Dry Eye Disease Detection utilizing Machine Learning",
+                es: "Detecci\u00f3n de la enfermedad del ojo seco mediante aprendizaje autom\u00e1tico"
+            },
+            description: {
+                en: "I developed a Python program to analyze eye health data and detect signs of dry eye disease. It uses machine learning algorithms to identify patterns and provide early warnings.",
+                es: "Desarroll\u00e9 un programa en Python para analizar datos de salud ocular y detectar signos de enfermedad del ojo seco. Utiliza algoritmos de aprendizaje autom\u00e1tico para identificar patrones y generar alertas tempranas."
+            },
+            tags: { en: ["Python", "Machine Learning"], es: ["Python", "Aprendizaje autom\u00e1tico"] },
+            id: "shpe-spring",
+            category: "python",
+            date: { en: "April 2026", es: "abril de 2026" },
+            link: { en: "python.html#shpe-spring", es: "python-es.html#shpe-spring" },
+            action: {
+                en: { label: "View the code", url: "https://github.com/nramichr/Dry-Eye-Disease-DED-Study" },
+                es: { label: "Ver el c\u00f3digo", url: "https://github.com/nramichr/Dry-Eye-Disease-DED-Study" }
+            },
+            image: "images/shpe-research-poster-thumb.jpg"
+        },
+        {
+            name: { en: "DroneDogs", es: "DroneDogs" },
+            description: {
+                en: "This GUI was built as a restaurant POS system. The user is able to submit orders and see their total cost.",
+                es: "Esta interfaz gr\u00e1fica se cre\u00f3 como sistema de punto de venta para un restaurante. El usuario puede enviar pedidos y consultar el costo total."
+            },
+            tags: { en: ["Python", "GUI"], es: ["Python", "GUI"] },
+            id: "drone-dogs",
+            category: "python",
+            date: { en: "October 2026", es: "octubre de 2026" },
+            link: { en: "python.html#drone-dogs", es: "python-es.html#drone-dogs" },
+            action: {
+                en: { label: "View the code", url: "https://github.com/nramichr/SDEV140_Q" },
+                es: { label: "Ver el c\u00f3digo", url: "https://github.com/nramichr/SDEV140_Q" }
+            },
+            image: "images/python-drone%20dogs1.png"
+        },
+        {
+            name: { en: "LinkedIn Industry Badge Chrome Extension", es: "Extensi\u00f3n de Chrome LinkedIn Industry Badge" },
+            description: {
+                en: "I built a Chrome extension through prompt engineering with IBM Bob. It displays industry badges on LinkedIn profiles to help identify professionals in their field.",
+                es: "Cre\u00e9 una extensi\u00f3n de Chrome mediante ingenier\u00eda de prompts con IBM Bob. Muestra distintivos de sector en los perfiles de LinkedIn y ayuda a identificar r\u00e1pidamente a profesionales de cada campo."
+            },
+            tags: { en: ["JavaScript", "Chrome extension"], es: ["JavaScript", "Extensi\u00f3n de Chrome"] },
+            id: "linkedin-badge",
+            category: "javascript",
+            date: { en: "November 2026", es: "noviembre de 2026" },
+            link: { en: "javascript.html", es: "javascript-es.html" },
+            action: {
+                en: { label: "Download the extension", url: "https://github.com/nramichr/LinkedInIndustry" },
+                es: { label: "Descargar la extensi\u00f3n", url: "https://github.com/nramichr/LinkedInIndustry" }
+            },
+            image: "images/linkedin-settings.png"
+        },
+        {
+            name: { en: "This portfolio website!", es: "\u00a1Este sitio web de portafolio!" },
+            description: {
+                en: "This portfolio website is built with HTML, CSS, and JavaScript.",
+                es: "Este sitio web de portafolio est\u00e1 creado con HTML, CSS y JavaScript."
+            },
+            tags: { en: ["HTML", "CSS", "JavaScript"], es: ["HTML", "CSS", "JavaScript"] },
+            id: "portfolio-site",
+            category: "site",
+            link: { en: "https://github.com/nramichr/-flores", es: "https://github.com/nramichr/-flores" },
+            image: "images/project-placeholder.svg"
+        }
+    ];
+    let galleryLanguage = document.documentElement.lang === "es" ? "es" : "en";
+    let projectCarousel = projectGallery.querySelector("[data-project-carousel]");
+    let projectCarouselTrack = projectGallery.querySelector("[data-carousel-track]");
+    let projectGalleryTitle = projectGallery.querySelector("[data-gallery-title]");
+    let projectGalleryCount = projectGallery.querySelector("[data-gallery-count]");
+    let projectGalleryTags = projectGallery.querySelector("[data-gallery-tags]");
+    let projectGalleryTotal =projectGallery.querySelector("[data-gallery-total]");
+    let galleryTickTrack = projectGallery.querySelector("[data-gallery-ticks]");
+    let galleryTicks = [];
+    let snapTimer = null;
+    let detailDialog = document.querySelector("[data-project-dialog]");
+    let detailCloseButton = detailDialog.querySelector("[data-detail-close]");
+    let detailImage = detailDialog.querySelector("[data-detail-image]");
+    let originalProjectCards = [];
+    let currentCarouselIndex = -1;
+    let currentOffset = 0;
+    let targetOffset = 0;
+    let cardStep = 0;
+    let cycleWidth = 0;
+    let carouselFrame = null;
+    let previousFrameTime = null;
+    let autoPaused = document.hidden;
+    let detailIsOpen = false;
+    let detailIsClosing = false;
+    let detailCloseTimer = null;
+    let returnFocusCard = null;
+    let previousBodyOverflow = "";
+    let detailBackgroundInert = [];
+    let detailAnimationClone = null;
+    let detailAnimation = null;
+    let activePointerId = null;
+    let pointerStartX = 0;
+    let targetAtPointerStart = 0;
+    let pointerMoved = false;
+    let suppressClickUntil = 0;
+    let galleryReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let dissolveStates = new WeakMap();
+    let dissolveLayerCount = 18;
+
+    // Draws the text onto a canvas using the element's own font, color, width and line height.
+    function paintTextCanvas(element, text, rect) {
+        let style = window.getComputedStyle(element);
+        let ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+        let canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.ceil(rect.width * ratio));
+        canvas.height = Math.max(1, Math.ceil(rect.height * ratio));
+        let context = canvas.getContext("2d", { willReadFrequently: true });
+        context.scale(ratio, ratio);
+        context.font = style.fontStyle + " " + style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+        if ("letterSpacing" in context) {
+            context.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+        }
+        context.fillStyle = style.color;
+        context.textBaseline = "middle";
+        let lineHeight = parseFloat(style.lineHeight);
+        if (!lineHeight) { lineHeight = parseFloat(style.fontSize) * 1.2; }
+        let lines = [];
+        let line = "";
+        text.split(" ").forEach(function(word) {
+            let attempt = line ? line + " " + word : word;
+            if (line && context.measureText(attempt).width > rect.width) {
+                lines.push(line);
+                line = word;
+            } else {
+                line = attempt;
+            }
+        });
+        lines.push(line);
+        lines.forEach(function(lineText, lineIndex) {
+            context.fillText(lineText, 0, (lineIndex + .5) * lineHeight);
+        });
+        return canvas;
+    }
+
+    // Deals the painted pixels out across many canvases, sweeping from left to right.
+    function splitIntoLayers(canvas, rect) {
+        let width = canvas.width;
+        let height = canvas.height;
+        let imageData = canvas.getContext("2d").getImageData(0, 0, width, height);
+        let source = new Uint32Array(imageData.data.buffer);
+        let buffers = [];
+        for (let layer = 0; layer < dissolveLayerCount; layer++) {
+            buffers.push(new Uint32Array(width * height));
+        }
+        for (let pixel = 0; pixel < source.length; pixel++) {
+            if ((source[pixel] >>> 24) === 0) { continue; }
+            let x = pixel % width;
+            let layer = Math.floor(dissolveLayerCount * (Math.random() + (2 * x) / width) / 3);
+            buffers[Math.min(layer, dissolveLayerCount - 1)][pixel] = source[pixel];
+        }
+        return buffers.map(function(buffer) {
+            let layerCanvas = document.createElement("canvas");
+            layerCanvas.width = width;
+            layerCanvas.height = height;
+            layerCanvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(buffer.buffer), width, height), 0, 0);
+            Object.assign(layerCanvas.style, {
+                position: "absolute",
+                left: (rect.left + window.scrollX) + "px",
+                top: (rect.top + window.scrollY) + "px",
+                width: rect.width + "px",
+                height: rect.height + "px",
+                pointerEvents: "none",
+                zIndex: "900"
+            });
+            layerCanvas.setAttribute("aria-hidden", "true");
+            return layerCanvas;
+        });
+    }
+
+    function scatterPose() {
+        let angle = Math.random() * 2 * Math.PI;
+        return "translate(" + (36 * Math.sin(angle)) + "px, " + (36 * Math.cos(angle)) + "px) rotate(" + (30 * (Math.random() - .5)) + "deg)";
+    }
+
+    // Swaps the text with a dissolve: the old pixels drift away while the new ones drift in.
+    function dissolveText(element, text) {
+        let activeState = dissolveStates.get(element);
+        if (activeState) { activeState.cancel(); }
+        let oldText = element.textContent;
+        let oldRect = element.getBoundingClientRect();
+        if (oldText === text) { return; }
+        if (galleryReducedMotion || !oldText || !oldRect.width || !oldRect.height || typeof element.animate !== "function") {
+            element.textContent = text;
+            return;
+        }
+        let oldLayers = splitIntoLayers(paintTextCanvas(element, oldText, oldRect), oldRect);
+        element.textContent = text;
+        let newRect = element.getBoundingClientRect();
+        let newLayers = splitIntoLayers(paintTextCanvas(element, text, newRect), newRect);
+        let animations = [];
+        let state = { cancel: function() {} };
+        function cleanup() {
+            animations.forEach(function(animation) { animation.cancel(); });
+            oldLayers.concat(newLayers).forEach(function(layer) { layer.remove(); });
+            element.style.opacity = "";
+            if (dissolveStates.get(element) === state) { dissolveStates.delete(element); }
+        }
+        state.cancel = cleanup;
+        dissolveStates.set(element, state);
+        element.style.opacity = "0";
+        document.body.append.apply(document.body, oldLayers.concat(newLayers));
+        oldLayers.forEach(function(layer, index) {
+            animations.push(layer.animate(
+                [{ transform: "none", opacity: 1 }, { transform: scatterPose(), opacity: 0 }],
+                { duration: 560, delay: (index / dissolveLayerCount) * 420, easing: "ease-out", fill: "both" }
+            ));
+        });
+        newLayers.forEach(function(layer, index) {
+            animations.push(layer.animate(
+                [{ transform: scatterPose(), opacity: 0 }, { transform: "none", opacity: 1 }],
+                { duration: 560, delay: 260 + (index / dissolveLayerCount) * 420, easing: "ease-out", fill: "both" }
+            ));
+        });
+        Promise.all(animations.map(function(animation) { return animation.finished; })).then(cleanup, function() {});
+    }
+
+    function positiveModulo(value, divisor) {
+        return ((value % divisor) + divisor) % divisor;
+    }
+
+    function showGalleryProject(index, scramble) {
+        index = positiveModulo(index, projectGalleryProjects.length);
+        let name = projectGalleryProjects[index].name[galleryLanguage];
+        let cards = projectCarouselTrack.querySelectorAll('[data-project-index="' + index + '"]');
+        cards.forEach(function(card) {
+            card.querySelector(".project-card-title").textContent = name;
+        });
+        let tags = projectGalleryProjects[index].tags[galleryLanguage].join(" \u00b7 ");
+        if (scramble) {
+            dissolveText(projectGalleryTitle, name);
+            dissolveText(projectGalleryTags, tags);
+        } else {
+            projectGalleryTitle.textContent = name;
+            projectGalleryTags.textContent = tags;
+        }
+        projectGalleryCount.textContent = String(index + 1).padStart(2, "0");
+        galleryTicks.forEach(function(tick, tickIndex) {
+            tick.classList.toggle("is-active", tickIndex === index);
+        });
+    }
+
+    function createProjectCard(project, index, visualCopy) {
+        let card = document.createElement(visualCopy ? "div" : "button");
+        card.className = "project-card";
+        card.dataset.projectIndex = String(index);
+        card.style.setProperty("--card-image", 'url("' + project.image + '")');
+        if (visualCopy) {
+            card.setAttribute("aria-hidden", "true");
+            card.setAttribute("role", "presentation");
+        } else {
+            card.type = "button";
+            card.setAttribute("aria-label", (galleryLanguage === "es" ? "Ver detalles de " : "View details for ") + project.name[galleryLanguage]);
+        }
+        let image = document.createElement("img");
+        image.src = project.image;
+        image.alt = "";
+        image.loading = "lazy";
+        image.draggable = false;
+        let title = document.createElement("span");
+        title.className = "project-card-title";
+        title.setAttribute("aria-hidden", "true");
+        title.textContent = project.name[galleryLanguage];
+        card.append(image, title);
+        return card;
+    }
+
+    projectGalleryProjects.forEach(function(project, index) {
+        projectCarouselTrack.appendChild(createProjectCard(project, index, true));
+    });
+    projectGalleryProjects.forEach(function(project, index) {
+        let card = createProjectCard(project, index, false);
+        originalProjectCards.push(card);
+        projectCarouselTrack.appendChild(card);
+    });
+    projectGalleryProjects.forEach(function(project, index) {
+        projectCarouselTrack.appendChild(createProjectCard(project, index, true));
+    });
+
+    projectGalleryTotal.textContent = String(projectGalleryProjects.length).padStart(2, "0");
+    for (let tickNumber = 0; tickNumber < projectGalleryProjects.length; tickNumber++) {
+        let tick = document.createElement("span");
+        tick.className = "project-gallery-tick";
+        galleryTickTrack.appendChild(tick);
+        galleryTicks.push(tick);
+    }
+
+    // After the wheel or a drag stops, ease the nearest card back to the center.
+    function scheduleSnap() {
+        window.clearTimeout(snapTimer);
+        snapTimer = window.setTimeout(function() {
+            if (activePointerId !== null || !cardStep) { return; }
+            targetOffset = Math.round(targetOffset / cardStep) * cardStep;
+            requestCarouselAnimation();
+        }, 140);
+    }
+
+    function getCarouselIndex() {
+        if (!cycleWidth || !cardStep) { return 0; }
+        return positiveModulo(Math.round(positiveModulo(currentOffset, cycleWidth) / cardStep), projectGalleryProjects.length);
+    }
+
+    function renderCarousel() {
+        let visualOffset = cycleWidth ? positiveModulo(currentOffset, cycleWidth) : 0;
+        let trackOffset = cycleWidth + visualOffset;
+        projectCarouselTrack.style.transform = "translate3d(" + (-trackOffset) + "px, 0, 0)";
+        let centerX = projectCarousel.clientWidth / 2;
+        projectCarouselTrack.querySelectorAll(".project-card").forEach(function(card) {
+            let cardCenter = card.offsetLeft + card.offsetWidth / 2 - trackOffset;
+            // distance runs from -1 (far right) to 1 (far left); the cards sit on the inside of a ring.
+            let distance = Math.max(-1.15, Math.min(1.15, (centerX - cardCenter) / Math.max(centerX, 1)));
+            let curve = Math.abs(distance);
+            // Cards well outside the visible ring only need their pose set once.
+            if (curve >= 1.15 && card.dataset.far === "true") { return; }
+            card.dataset.far = curve >= 1.15 ? "true" : "false";
+            card.style.setProperty("--track-tilt", (-distance * 52) + "deg");
+            card.style.setProperty("--track-pull", (distance * curve * 70) + "px");
+            card.style.setProperty("--track-depth", (-Math.pow(curve, 1.6) * 240) + "px");
+            card.style.setProperty("--track-dim", String(1 - Math.min(curve, 1) * .55));
+        });
+        let nextIndex = getCarouselIndex();
+        if (nextIndex !== currentCarouselIndex) {
+            currentCarouselIndex = nextIndex;
+            showGalleryProject(nextIndex, true);
+        }
+    }
+
+    function measureCarousel() {
+        let oldCycleWidth = cycleWidth;
+        let progress = oldCycleWidth ? positiveModulo(currentOffset, oldCycleWidth) / oldCycleWidth : 0;
+        let firstCard = originalProjectCards[0];
+        let firstCopy = projectCarouselTrack.children[projectGalleryProjects.length * 2];
+        let cardWidth = firstCard.offsetWidth;
+        projectCarouselTrack.style.paddingLeft = Math.max(0, (projectCarousel.clientWidth - cardWidth) / 2) + "px";
+        projectCarouselTrack.style.paddingRight = projectCarouselTrack.style.paddingLeft;
+        cardStep = originalProjectCards[1].offsetLeft - firstCard.offsetLeft;
+        cycleWidth = firstCopy.offsetLeft - firstCard.offsetLeft;
+        currentOffset = targetOffset = progress * cycleWidth;
+        renderCarousel();
+    }
+
+    function requestCarouselAnimation() {
+        if (galleryReducedMotion) {
+            currentOffset = targetOffset;
+            renderCarousel();
+            return;
+        }
+        if (carouselFrame !== null) { return; }
+        previousFrameTime = null;
+        carouselFrame = window.requestAnimationFrame(animateCarousel);
+    }
+
+    function animateCarousel(time) {
+        carouselFrame = null;
+        let difference = targetOffset - currentOffset;
+        if (galleryReducedMotion) {
+            currentOffset = targetOffset;
+        } else {
+            currentOffset += difference * .16;
+        }
+        renderCarousel();
+        if (Math.abs(targetOffset - currentOffset) > .15) {
+            carouselFrame = window.requestAnimationFrame(animateCarousel);
+        } else if (currentOffset !== targetOffset) {
+            // Land exactly on the target. A leftover fraction of a pixel leaves the centered card with a
+            // tiny 3D tilt, and the browser's 3D hit-testing then misses part of it when clicked.
+            currentOffset = targetOffset;
+            renderCarousel();
+        }
+    }
+
+    function moveOneProject(direction) {
+        targetOffset += direction * cardStep;
+        requestCarouselAnimation();
+    }
+
+    function moveToProject(index) {
+        if (!cycleWidth || !cardStep) { return; }
+        let desiredOffset = index * cardStep;
+        let difference = desiredOffset - positiveModulo(targetOffset, cycleWidth);
+        if (difference > cycleWidth / 2) { difference -= cycleWidth; }
+        if (difference < -cycleWidth / 2) { difference += cycleWidth; }
+        targetOffset += difference;
+        requestCarouselAnimation();
+    }
+
+    function getCardFromTarget(target) {
+        if (!(target instanceof Element)) { return null; }
+        let card = target.closest(".project-card");
+        return card && projectCarouselTrack.contains(card) ? card : null;
+    }
+
+    function clearDetailAnimation() {
+        if (detailAnimation) {
+            detailAnimation.cancel();
+            detailAnimation = null;
+        }
+        if (detailAnimationClone) {
+            detailAnimationClone.remove();
+            detailAnimationClone = null;
+        }
+        detailImage.style.opacity = "";
+    }
+
+    function fillProjectDetail(index) {
+        let project = projectGalleryProjects[index];
+        let detailTitle = detailDialog.querySelector("[data-detail-title]");
+        let description = detailDialog.querySelector("[data-detail-description]");
+        let category = detailDialog.querySelector("[data-detail-category]");
+        let tags = detailDialog.querySelector("[data-detail-tags]");
+        let link = detailDialog.querySelector("[data-detail-link]");
+        detailTitle.textContent = project.name[galleryLanguage];
+        description.textContent = project.description[galleryLanguage];
+        let categoryParts = project.tags[galleryLanguage].slice();
+        if (project.date) { categoryParts.push(project.date[galleryLanguage]); }
+        category.textContent = categoryParts.join(" \u00b7 ");
+        tags.replaceChildren();
+        project.tags[galleryLanguage].forEach(function(tag) {
+            let item = document.createElement("li");
+            item.textContent = tag;
+            tags.appendChild(item);
+        });
+        link.href = project.link[galleryLanguage];
+        link.textContent = project.link[galleryLanguage].indexOf("github.com") !== -1
+            ? (galleryLanguage === "es" ? "Ver el c\u00f3digo en GitHub" : "View source on GitHub")
+            : (galleryLanguage === "es" ? "Ver proyecto" : "View project");
+        detailImage.src = project.image;
+        detailImage.alt = project.name[galleryLanguage];
+    }
+
+    // Where the picture really sits in the popup: the image fills its padded frame with object-fit: contain,
+    // so work out the contained box. The panel is still easing in (small offset and scale), so undo that too.
+    function getDetailImageRect(sourceImage) {
+        let frame = detailImage.getBoundingClientRect();
+        let panel = detailDialog.querySelector(".project-detail-panel");
+        let left = frame.left;
+        let top = frame.top;
+        let width = frame.width;
+        let height = frame.height;
+        if (panel) {
+            let panelRect = panel.getBoundingClientRect();
+            let transform = getComputedStyle(panel).transform;
+            let matrix = transform && transform !== "none" ? new DOMMatrix(transform) : new DOMMatrix();
+            let scaleX = matrix.a || 1;
+            let scaleY = matrix.d || 1;
+            let centerX = panelRect.left + panelRect.width / 2;
+            let centerY = panelRect.top + panelRect.height / 2;
+            left = centerX - matrix.e + (frame.left - centerX) / scaleX;
+            top = centerY - matrix.f + (frame.top - centerY) / scaleY;
+            width = frame.width / scaleX;
+            height = frame.height / scaleY;
+        }
+        // The card image has the same file and is already loaded; the popup image may still show the previous one.
+        let naturalWidth = sourceImage.naturalWidth || detailImage.naturalWidth;
+        let naturalHeight = sourceImage.naturalHeight || detailImage.naturalHeight;
+        if (!naturalWidth || !naturalHeight || !width || !height) {
+            return { left: left, top: top, width: width, height: height };
+        }
+        let fit = Math.min(width / naturalWidth, height / naturalHeight);
+        let fitWidth = naturalWidth * fit;
+        let fitHeight = naturalHeight * fit;
+        return {
+            left: left + (width - fitWidth) / 2,
+            top: top + (height - fitHeight) / 2,
+            width: fitWidth,
+            height: fitHeight
+        };
+    }
+
+    function openProjectDetail(index, sourceCard) {
+        if (detailIsOpen || Date.now() < suppressClickUntil) { return; }
+        detailIsOpen = true;
+        detailIsClosing = false;
+        window.clearTimeout(detailCloseTimer);
+        clearDetailAnimation();
+        returnFocusCard = originalProjectCards[index];
+        previousBodyOverflow = document.body.style.overflow;
+        autoPaused = true;
+        fillProjectDetail(index);
+        let sourceImage = sourceCard.querySelector("img");
+        let sourceRect = sourceImage.getBoundingClientRect();
+        detailDialog.hidden = false;
+        detailDialog.classList.remove("is-open");
+        document.body.style.overflow = "hidden";
+        detailBackgroundInert = Array.from(detailDialog.parentElement.children).filter(function(element) {
+            return element !== detailDialog && !element.hasAttribute("inert");
+        });
+        detailBackgroundInert.forEach(function(element) {
+            element.setAttribute("inert", "");
+        });
+        detailCloseButton.focus({ preventScroll: true });
+        document.addEventListener("keydown", handleDetailKeydown);
+        if (galleryReducedMotion) {
+            detailDialog.classList.add("is-open");
+        } else {
+            requestAnimationFrame(function() {
+                if (!detailIsOpen) { return; }
+                detailDialog .classList.add("is-open");
+                let targetRect = getDetailImageRect(sourceImage);
+                if (!sourceRect.width || !sourceRect.height || !targetRect.width || !targetRect.height) { return; }
+                detailImage.style.opacity = "0";
+                let imageClone = sourceImage.cloneNode();
+                imageClone.alt = "";
+                imageClone.setAttribute("aria-hidden", "true");
+                Object.assign(imageClone.style, {
+                    position: "fixed",
+                    zIndex: "10002",
+                    left: sourceRect.left + "px",
+                    top: sourceRect.top + "px",
+                    width: sourceRect.width + "px",
+                    height: sourceRect.height + "px",
+                    margin: "0",
+                    objectFit: "cover",
+                    borderRadius: "18px",
+                    pointerEvents: "none"
+                });
+                document.body.appendChild(imageClone);
+                detailAnimationClone = imageClone;
+                detailAnimation = imageClone.animate([
+                    { left: sourceRect.left + "px", top: sourceRect.top + "px", width: sourceRect.width + "px", height: sourceRect.height + "px", borderRadius: "18px" },
+                    { left: targetRect.left + "px", top: targetRect.top + "px", width: targetRect.width + "px", height: targetRect.height + "px", borderRadius: "0px" }
+                ], { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)" });
+                detailAnimation.addEventListener("finish", function() {
+                    if (!detailIsOpen || detailAnimationClone !== imageClone) { return; }
+                    // The clone now sits exactly on top of the contained image, so swap them without a fade.
+                    detailImage.style.transition = "none";
+                    clearDetailAnimation();
+                    detailImage.getBoundingClientRect();
+                    detailImage.style.transition = "";
+                }, { once: true });
+            });
+        }
+    }
+
+    function closeProjectDetail() {
+        if (!detailIsOpen || detailIsClosing) { return; }
+        detailIsClosing = true;
+        clearDetailAnimation();
+        detailDialog.classList.remove("is-open");
+        detailCloseTimer = window.setTimeout(function() {
+            detailDialog.hidden = true;
+            detailIsOpen = false;
+            detailIsClosing = false;
+            document.body.style.overflow = previousBodyOverflow;
+            document.removeEventListener("keydown", handleDetailKeydown);
+            detailBackgroundInert.forEach(function(element) {
+                element.removeAttribute("inert");
+            });
+            detailBackgroundInert = [];
+            if (returnFocusCard) {
+                returnFocusCard.focus({ preventScroll: true });
+            }
+            autoPaused = document.hidden || projectCarousel.matches(":hover") || projectCarousel.contains(document.activeElement);
+            requestCarouselAnimation();
+        }, galleryReducedMotion ? 0 : 280);
+    }
+
+    function handleDetailKeydown(event) {
+        if (!detailIsOpen) { return; }
+        if (event.key === "Escape") {
+            event.preventDefault();
+            closeProjectDetail();
+            return;
+        }
+        if (event.key !== "Tab") { return; }
+        let focusable = Array.from(detailDialog.querySelectorAll("button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"));
+        let first = focusable[0];
+        let last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    }
+
+    projectGallery.querySelectorAll("[data-carousel-step]").forEach(function(button) {
+        button.addEventListener("click", function() {
+            moveOneProject(Number(button.dataset.carouselStep));
+        });
+    });
+    projectCarousel.addEventListener("wheel", function(event) {
+        let distance = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+        if (!distance) { return; }
+        event.preventDefault();
+        targetOffset += Math.max(-240, Math.min(240, distance * .65));
+        requestCarouselAnimation();
+        scheduleSnap();
+    }, { passive: false });
+    projectCarousel.addEventListener("keydown", function(event) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") { return; }
+        event.preventDefault();
+        let direction = event.key === "ArrowLeft" ? -1 : 1;
+        let focusedCard = getCardFromTarget(event.target);
+        if (focusedCard && focusedCard.tagName === "BUTTON") {
+            let index = positiveModulo(Number(focusedCard.dataset.projectIndex) + direction, projectGalleryProjects.length);
+            originalProjectCards[index].focus();
+            return;
+        }
+        moveOneProject(direction);
+    });
+    projectCarousel.addEventListener("pointerenter", function() {
+        autoPaused = true;
+    });
+    projectCarousel.addEventListener("pointerleave", function() {
+        autoPaused = document.hidden || projectCarousel.contains(document.activeElement);
+        requestCarouselAnimation();
+    });
+    projectCarouselTrack.addEventListener("pointerover", function(event) {
+        let card = getCardFromTarget(event.target);
+        if (card && !card.contains(event.relatedTarget)) {
+            showGalleryProject(Number(card.dataset.projectIndex), true);
+        }
+    });
+    projectCarouselTrack.addEventListener("pointerout", function(event) {
+        let card = getCardFromTarget(event.target);
+        if (card && !card.contains(event.relatedTarget) && !getCardFromTarget(event.relatedTarget)) {
+            showGalleryProject(getCarouselIndex(), true);
+        }
+    });
+    projectCarousel.addEventListener("focusin", function(event) {
+        autoPaused = true;
+        let card = getCardFromTarget(event.target);
+        if (card && card.tagName === "BUTTON") {
+            let index = Number(card.dataset.projectIndex);
+            moveToProject(index);
+            showGalleryProject(index, true);
+        }
+    });
+    projectCarousel.addEventListener("focusout", function(event) {
+        if (!projectCarousel.contains(event.relatedTarget)) {
+            autoPaused = document.hidden || projectCarousel.matches(":hover");
+            showGalleryProject(getCarouselIndex(), true);
+            requestCarouselAnimation();
+        }
+    });
+    projectCarouselTrack.addEventListener("click", function(event) {
+        let card = getCardFromTarget(event.target);
+        if (!card) { return; }
+        if (Date.now() < suppressClickUntil) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+        openProjectDetail(Number(card.dataset.projectIndex), card);
+    });
+    detailDialog.querySelectorAll("[data-detail-close], [data-detail-back]").forEach(function(button) {
+        button.addEventListener("click", closeProjectDetail);
+    });
+    detailDialog.addEventListener("click", function(event) {
+        if (event.target === detailDialog) { closeProjectDetail(); }
+    });
+    projectCarousel.addEventListener("pointerdown", function(event) {
+        if (event.target.closest(".project-carousel-control") ||
+            (event.pointerType === "mouse" && event.button !== 0)) {
+            return;
+        }
+        activePointerId = event.pointerId;
+        pointerStartX = event.clientX;
+        targetAtPointerStart = targetOffset;
+        pointerMoved = false;
+    });
+    projectCarousel.addEventListener("pointermove", function(event) {
+        if (event.pointerId !== activePointerId) { return; }
+        let dragDistance = event.clientX - pointerStartX;
+        if (!pointerMoved && Math.abs(dragDistance) > 6) {
+            pointerMoved = true;
+            projectCarousel.setPointerCapture(event.pointerId);
+        }
+        if (pointerMoved) {
+            event.preventDefault();
+            targetOffset = targetAtPointerStart - dragDistance;
+            requestCarouselAnimation();
+        }
+    });
+    function finishCarouselPointer(event) {
+        if (event.pointerId !== activePointerId) { return; }
+        if (pointerMoved) {
+            suppressClickUntil = Date.now() + 350;
+        }
+        activePointerId = null;
+        pointerMoved = false;
+        scheduleSnap();
+    }
+    projectCarousel.addEventListener("pointerup", finishCarouselPointer);
+    projectCarousel.addEventListener("pointercancel", finishCarouselPointer);
+    window.addEventListener("resize", measureCarousel);
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden) {
+            autoPaused = true;
+        } else {
+            autoPaused = projectCarousel.matches(":hover") || projectCarousel.contains(document.activeElement);
+            requestCarouselAnimation();
+        }
+    });
+    detailImage.src = projectGalleryProjects[0].image;
+    measureCarousel();
+    requestCarouselAnimation();
+}
+
 let heatmap = document.getElementById("heatmap");
 if (heatmap) {
     let colors = ["#F2F2F2", "#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];
@@ -473,17 +1368,34 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     });
 }
 
+// Scroll reveal that works both ways. A section fades in when it enters the screen and resets
+// once it has fully left, so the effect replays on every pass up or down, however the page was reached.
 let fadeItems = document.querySelectorAll(".fade");
 if ("IntersectionObserver" in window) {
-    let watcher = new IntersectionObserver(function(entries) {
+    let revealWatcher = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
-            if (entry.isIntersecting) {
+            if (entry.intersectionRatio >= 0.1) {
+                entry.target.classList.remove("above");
                 entry.target.classList.add("show");
-                watcher.unobserve(entry.target);
             }
         });
     }, { threshold: 0.1 });
-    fadeItems.forEach(function(item) { watcher.observe(item); });
+
+    // Resetting only after the section is completely out of view keeps anything on screen from popping out.
+    let resetWatcher = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+            if (!entry.isIntersecting) {
+                // "above" makes a section that left through the top drop back in from above on the way up.
+                entry.target.classList.toggle("above", entry.boundingClientRect.top < 0);
+                entry.target.classList.remove("show");
+            }
+        });
+    });
+
+    fadeItems.forEach(function(item) {
+        revealWatcher.observe(item);
+        resetWatcher.observe(item);
+    });
 } else {
     fadeItems.forEach(function(item) { item.classList.add("show"); });
 }
@@ -500,3 +1412,5 @@ if (skillFilter) {
 }
 
 startIncomingLanguageTransition();
+
+

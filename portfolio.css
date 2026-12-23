@@ -12,19 +12,23 @@
   --white: #FFFFFF;
 }
 
-html { scroll-behavior: smooth; }
+/* Only vertical scrolling: nothing on the page should ever add a sideways scroll bar. */
+html { scroll-behavior: smooth; overflow-x: hidden; }
 
-body { margin: 0;
+body { position: relative;
+       isolation: isolate;
+       overflow-x: clip;
+       margin: 0;
        background-color: var(--white);
        color: var(--ink);
        font-family: "Outfit", "Segoe UI", Arial, sans-serif;
        font-size: 1.08em;
        line-height: 1.6; }
-body.homepage { position: relative; isolation: isolate; }
-.homepage-background {
+.site-background {
   position: absolute;
   top: 0;
   left: 0;
+  max-width: 100%;
   z-index: -1;
   display: block;
   pointer-events: none;
@@ -247,6 +251,329 @@ main { display: block; }
 .projectlist small { font-family: "IBM Plex Mono", Consolas, monospace;
                      text-transform: uppercase; color: var(--soft); margin-right: 12px; }
 
+.project-gallery {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+}
+.project-gallery-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: 24px;
+  padding-bottom: 48px;
+}
+.project-gallery-topline,
+.project-gallery-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.project-gallery-kicker,
+.project-gallery-count,
+.project-gallery-label {
+  margin: 0;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: .78em;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.project-gallery-count { color: var(--muted); }
+.project-carousel {
+  position: relative;
+  flex: 1 1 320px;
+  min-height: clamp(280px, 46vh, 390px);
+  margin: 18px 0 0;
+  overflow: hidden;
+  perspective: 1100px;
+  perspective-origin: 50% 50%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.project-carousel:active { cursor: grabbing; }
+.project-carousel:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -4px;
+}
+.project-carousel-track {
+  position: absolute;
+  top: calc(50% - 110px);
+  left: 0;
+  display: flex;
+  width: max-content;
+  height: 220px;
+  align-items: center;
+  gap: 32px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.project-card {
+  position: relative;
+  flex: 0 0 150px;
+  display: block;
+  width: 150px;
+  height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid rgba(124,222,231,.58);
+  border-radius: 18px;
+  background: #152234;
+  box-shadow: 0 0 18px var(--card-glow), inset 0 0 0 1px rgba(255,255,255,.08);
+  color: var(--white);
+  cursor: pointer;
+  transform: rotateY(var(--track-tilt, 0deg)) scale(var(--track-scale, 1));
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  transition: border-color .3s ease, box-shadow .3s ease, filter .3s ease, transform .35s ease;
+  --card-glow: rgba(0,166,214,.35);
+}
+.project-card:hover,
+.project-card:focus-visible {
+  --card-glow: rgba(68,192,201,.9);
+  border-color: rgba(181,250,255,.95);
+  box-shadow: 0 0 28px var(--card-glow), 0 0 48px rgba(68,192,201,.35),
+              inset 0 0 0 1px rgba(255,255,255,.22);
+  filter: brightness(1.14) saturate(1.12);
+}
+.project-card:focus-visible { outline: 2px solid var(--navy); outline-offset: 5px; }
+.project-card::after {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 100%;
+  height: 82px;
+  border-radius: 18px;
+  background-image: var(--card-image);
+  background-position: center;
+  background-size: cover;
+  content: "";
+  filter: blur(3px);
+  opacity: .2;
+  transform: scaleY(-1);
+  transform-origin: center top;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent);
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent);
+  pointer-events: none;
+}
+.project-card img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.project-card-title {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 24px 12px 12px;
+  border-radius: 0 0 17px 17px;
+  background: linear-gradient(transparent, rgba(4,12,22,.94));
+  color: var(--white);
+  font-size: .93em;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0;
+  text-align: left;
+  transform: translateY(8px);
+  transition: opacity .25s ease, transform .25s ease;
+}
+.project-card:hover .project-card-title,
+.project-card:focus-visible .project-card-title {
+  opacity: 1;
+  transform: none;
+}
+.project-carousel-control {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(31,63,143,.22);
+  border-radius: 50%;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 8px 22px rgba(31,63,143,.12);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 1.6em;
+  line-height: 1;
+}
+.project-carousel-control:hover,
+.project-carousel-control:focus-visible {
+  border-color: var(--teal);
+  box-shadow: 0 0 18px rgba(68,192,201,.42);
+}
+.project-carousel-control.previous { right: 82px; left: auto; }
+.project-carousel-control.next { right: 24px; }
+.project-gallery-bottom { align-items: flex-end; }
+.project-gallery-bottom > div { min-width: 0; flex: 1; }
+.project-gallery-title {
+  max-width: 20ch;
+  margin: .15em 0 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: clamp(1.9em, 4.2vw, 3.5em);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: .98;
+  overflow-wrap: anywhere;
+}
+.project-gallery-subtitle {
+  min-height: 1.4em;
+  margin: .9em 0 0;
+  color: var(--navy);
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: .95em;
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+.project-gallery-help {
+  max-width: 20em;
+  margin: 0 0 .35em;
+  color: var(--muted);
+  font-size: .9em;
+  text-align: right;
+}
+.project-detail-overlay {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(255,255,255,.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  transition: opacity .28s ease;
+}
+.project-detail-overlay[hidden] { display: none; }
+.project-detail-overlay.is-open { opacity: 1; }
+.project-detail-panel {
+  position: relative;
+  display: grid;
+  width: min(1140px, 100%);
+  height: min(740px, calc(100vh - 48px));
+  min-height: min(520px, calc(100vh - 48px));
+  grid-template-columns: .9fr 1.1fr;
+  overflow: hidden;
+  border: 1px solid rgba(31,63,143,.12);
+  border-radius: 24px;
+  background: var(--white);
+  box-shadow: 0 30px 90px rgba(31,63,143,.18);
+  transform: translateY(14px) scale(.985);
+  transition: transform .35s cubic-bezier(.2,.8,.2,1);
+}
+.project-detail-overlay.is-open .project-detail-panel {
+  transform: none;
+}
+.project-detail-copy {
+  align-self: center;
+  padding: clamp(28px, 5vw, 72px);
+}
+.project-detail-category {
+  margin: 0 0 18px;
+  color: var(--navy);
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: .78em;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.project-detail-copy h2 {
+  margin: 0 0 22px;
+  font-family: inherit;
+  font-size: clamp(2.2em, 4vw, 4.1em);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: .98;
+}
+.project-detail-copy > p:not(.project-detail-category) {
+  max-width: 34em;
+  margin: 0;
+  color: var(--muted);
+}
+.project-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.project-detail-tags li {
+  padding: 5px 11px;
+  border: 1px solid rgba(31,63,143,.18);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: .82em;
+}
+.project-detail-link {
+  display: inline-block;
+  margin-right: 20px;
+  color: var(--navy);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.project-detail-back {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: .9em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.project-detail-close {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgba(31,63,143,.2);
+  border-radius: 50%;
+  background: rgba(255,255,255,.92);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 1.8em;
+  line-height: 1;
+}
+.project-detail-visual {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(16px, 2.2vw, 30px);
+  overflow: hidden;
+  background: var(--gray);
+}
+/* The whole image is shown inside the frame, never cropped. */
+.project-detail-visual img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+  transition: opacity .12s linear;
+}
+.project-detail-close:focus-visible,
+.project-detail-back:focus-visible,
+.project-detail-link:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 4px;
+}
+
+
 /* awards */
 .awards { list-style: none; padding: 0; margin: 0; text-align: left;
           display: flex; flex-direction: column; gap: 16px; }
@@ -394,17 +721,21 @@ footer .small { color: var(--soft); font-size: .85em; }
 
 html.language-transition-running #wrapper,
 html.language-transition-pending #wrapper { pointer-events: none; }
-html.language-transition-pending #wrapper { opacity: 0; }
+/* Until the incoming dissolve starts, the page stays hidden so it never flashes in fully formed. */
+html.language-transition-pending #wrapper { visibility: hidden; }
 .language-transition-word { display: inline-block;
                             white-space: nowrap;
                             transform-origin: center; }
 
 /* fade in on scroll */
 .fade { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s ease; }
+.fade.above { transform: translateY(-20px); }
 .fade.show { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .fade { opacity: 1; transform: none; transition: none; }
+  .fade, .fade.above { opacity: 1; transform: none; transition: none; }
   .scrollcue span { animation: none; }
+  .project-card, .project-carousel-control, .project-detail-overlay,
+  .project-detail-panel, .project-detail-visual img { transition: none; }
   html { scroll-behavior: auto; }
 }
 
@@ -449,4 +780,240 @@ html.language-transition-pending #wrapper { opacity: 0; }
             min-height: 85vh; }
     #heatmap { max-width: none; }
   }
+}
+
+@media (max-width: 760px) {
+  .project-gallery-inner { padding-top: 16px; padding-bottom: 40px; }
+  .project-carousel { min-height: 390px; flex-basis: 390px; }
+  .project-carousel-track {
+    top: calc(50% - 95px);
+    height: 190px;
+    gap: 26px;
+  }
+  .project-card {
+    flex-basis: 130px;
+    width: 130px;
+    height: 190px;
+  }
+  .project-carousel-control.previous { right: 76px; }
+  .project-carousel-control.next { right: 18px; }
+  .project-gallery-bottom { align-items: flex-start; flex-direction: column; }
+  .project-gallery-help { text-align: left; }
+  .project-detail-overlay { padding: 12px; }
+  .project-detail-panel {
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 24px);
+    min-height: 0;
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .project-detail-visual {
+    order: -1;
+    height: clamp(260px, 46vh, 460px);
+    min-height: 0;
+    padding: 16px;
+  }
+  .project-detail-copy { padding: 30px 24px 32px; }
+  .project-detail-copy h2 { font-size: clamp(2em, 10vw, 3em); }
+}
+
+
+/* ---- Projects gallery: curved ring carousel, light and contained in the page ---- */
+.project-carousel::before {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(to right, var(--white), rgba(255,255,255,0) 12%, rgba(255,255,255,0) 88%, var(--white));
+  content: "";
+  pointer-events: none;
+}
+.project-carousel::after {
+  position: absolute;
+  z-index: 0;
+  top: calc(50% + 100px);
+  left: 50%;
+  width: 100%;
+  height: 40px;
+  background: radial-gradient(ellipse at center, rgba(68,192,201,.5), rgba(68,192,201,.14) 50%, transparent 72%);
+  border-radius: 50%;
+  content: "";
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.project-carousel-track { z-index: 1; }
+.project-card {
+  transform: translateX(var(--track-pull, 0px)) translateZ(var(--track-depth, 0px)) rotateY(var(--track-tilt, 0deg));
+  opacity: var(--track-dim, 1);
+  filter: none;
+  transition: border-color .3s ease, box-shadow .3s ease;
+}
+.project-card:hover,
+.project-card:focus-visible {
+  opacity: 1;
+  filter: saturate(1.1);
+}
+.project-card:focus-visible { outline-color: var(--teal); }
+.project-card::after {
+  top: calc(100% + 6px);
+  height: 64px;
+  background-image: linear-gradient(to top, rgba(255,255,255,.45), var(--white) 95%), var(--card-image);
+  background-position: center, center bottom;
+  background-size: 100% 100%, 100% 340%;
+  filter: none;
+  opacity: .55;
+  transform: scaleY(-1);
+  transform-origin: center center;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.project-gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+.project-gallery-controls .project-carousel-control {
+  position: static;
+  width: 40px;
+  height: 40px;
+  font-size: 1.3em;
+}
+.project-gallery-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.project-gallery-count { color: var(--ink); }
+.project-gallery-ticks {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 18px;
+}
+.project-gallery-tick {
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(27,27,27,.22);
+  transition: width .25s ease, height .25s ease, background-color .25s ease, box-shadow .25s ease;
+}
+.project-gallery-tick.is-active {
+  width: 6px;
+  height: 18px;
+  background: var(--navy);
+  box-shadow: 0 0 10px rgba(68,192,201,.8);
+}
+.project-gallery-bottom { margin-top: 22px; }
+
+@media (max-width: 760px) {
+  .project-gallery-controls { margin-top: 8px; }
+  .project-gallery-ticks { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-gallery-tick { transition: none; }
+}
+
+/* Section pages (Tableau, Python, JavaScript): each project is a large panel that matches the project popup. */
+.project-panels {
+  display: flex;
+  width: min(1200px, calc(100% - 40px));
+  flex-direction: column;
+  gap: clamp(28px, 4vw, 48px);
+  margin: 0 auto;
+  padding: 8px 0 72px;
+}
+.project-panel {
+  position: relative;
+  display: grid;
+  min-height: 620px;
+  grid-template-columns: .9fr 1.1fr;
+  overflow: hidden;
+  border: 1px solid rgba(31,63,143,.12);
+  border-radius: 24px;
+  background: var(--white);
+  box-shadow: 0 24px 70px rgba(31,63,143,.14);
+  scroll-margin-top: 24px;
+}
+.project-panel:has(.project-panel-visual img + img) { min-height: 760px; }
+.project-panel:target { box-shadow: 0 24px 70px rgba(31,63,143,.14), 0 0 0 2px var(--teal); }
+.project-panel-copy {
+  align-self: center;
+  padding: clamp(28px, 5vw, 72px);
+}
+.project-panel-category {
+  margin: 0 0 18px;
+  color: var(--navy);
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: .78em;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.project-panel-copy h2 {
+  margin: 0 0 22px;
+  font-family: inherit;
+  font-size: clamp(2.2em, 4vw, 4.1em);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: .98;
+  overflow-wrap: anywhere;
+}
+.project-panel-description {
+  max-width: 34em;
+  margin: 0;
+  color: var(--muted);
+}
+.project-panel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.project-panel-tags li {
+  padding: 5px 11px;
+  border: 1px solid rgba(31,63,143,.18);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: .82em;
+}
+.project-panel-link {
+  display: inline-block;
+  color: var(--navy);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.project-panel-link:hover { color: var(--cyan); }
+.project-panel-link:focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; }
+.project-panel-visual {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(18px, 2.4vw, 32px);
+  overflow: hidden;
+  background: var(--gray);
+}
+/* Images are shown whole: scaled down to fit the frame, never cropped. */
+.project-panel-visual img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+  object-fit: contain;
+  object-position: center;
+}
+@media (max-width: 760px) {
+  .project-panel, .project-panel:has(.project-panel-visual img + img) { min-height: 0; grid-template-columns: 1fr; }
+  /* On phones the frame hugs the picture: full width, natural proportions, capped so tall posters still fit the screen. */
+  .project-panel-visual { order: -1; padding: 16px; gap: 14px; }
+  .project-panel-visual img { height: auto; max-height: 62vh; flex: none; }
+  .project-panel-copy { padding: 30px 24px 32px; }
+  .project-panel-copy h2 { font-size: clamp(2em, 10vw, 3em); }
 }
