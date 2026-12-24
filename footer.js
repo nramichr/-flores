@@ -1,11 +1,11 @@
 /* Footer, brought to life.
-   Adds the extra pieces to the footer (see footer-alive.css for the look): the glowing top edge, a small
+   Adds the extra pieces to the footer (see footer.css for the look): the glowing top edge, a small
    canvas of drifting dots, and icons on the links. The footer's own text and links are left exactly as they
    are in the HTML, so if this file fails the plain footer still works.
    Nothing here runs while the footer is off screen. */
 (function() {
     const footer = document.querySelector("footer");
-    if (!footer || footer.classList.contains("footer-alive")) { return; }
+    if (!footer || footer.classList.contains("footer-enhanced")) { return; }
 
     const root = document.documentElement;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -282,7 +282,7 @@
 
     // ---------- Build ----------
     function build() {
-        footer.classList.add("footer-alive");
+        footer.classList.add("footer-enhanced");
 
         const edge = document.createElement("div");
         edge.className = "footer-edge";

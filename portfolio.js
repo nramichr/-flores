@@ -998,7 +998,7 @@ if (projectGallery) {
                 en: { label: "View the code", url: "https://github.com/nramichr/SDEV140_Q" },
                 es: { label: "Ver el c\u00f3digo", url: "https://github.com/nramichr/SDEV140_Q" }
             },
-            image: "images/python-drone%20dogs1.png"
+            image: "images/python-drone-dogs-1.png"
         },
         {
             name: { en: "LinkedIn Industry Badge Chrome Extension", es: "Extensi\u00f3n de Chrome LinkedIn Industry Badge" },
@@ -1739,9 +1739,18 @@ if (heatmap) {
         heatmap.appendChild(sq);
         squares.push(sq);
     }
+    // A color for one square. A holiday theme can set window.heatmapBlankShare (0 to 1) so that share of the
+    // squares stay blank, which keeps room between the colored ones. Without it every step is equally likely.
+    function pickColor() {
+        let blank = window.heatmapBlankShare || 0;
+        if (blank > 0 && Math.random() < blank) {
+            return colors[0];
+        }
+        return colors[Math.floor(Math.random() * colors.length)];
+    }
     function paint() {
         squares.forEach(function(sq) {
-            sq.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            sq.style.backgroundColor = pickColor();
         });
     }
     paint();
@@ -1751,7 +1760,7 @@ if (heatmap) {
             // repaint a handful of squares at a time
             for (let i = 0; i < 10; i++) {
                 let sq = squares[Math.floor(Math.random() * squares.length)];
-                sq.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                sq.style.backgroundColor = pickColor();
             }
         }, 700);
     }
