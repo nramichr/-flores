@@ -614,7 +614,8 @@
                 "radial-gradient(60vmax 46vmax at 100% 100%, " + c[2] + ", transparent 70%)," +
                 "radial-gradient(52vmax 42vmax at 0% 100%, " + c[3] + ", transparent 70%)";
         }
-        addStyles(".holiday-glow { background: " + wash(glow.light) + "; }\n:root[data-theme=\"dark\"] .holiday-glow { background: " + wash(glow.dark || glow.light) + "; }");
+        // Dark mode keeps the page's own dark background: no colored wash in the corners (a holiday's glow.dark is not used).
+        addStyles(".holiday-glow { background: " + wash(glow.light) + "; }\n:root[data-theme=\"dark\"] .holiday-glow { display: none; }");
         var node = document.createElement("div");
         node.className = "holiday-glow";
         node.setAttribute("aria-hidden", "true");

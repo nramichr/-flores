@@ -804,7 +804,8 @@ footer .small { color: var(--soft); font-size: .85em; }
                      cursor: pointer;
                      font-family: "IBM Plex Mono", Consolas, monospace;
                      font-size: .68em;
-                     line-height: 1; }
+                     line-height: 1;
+                     transition: transform .25s ease, box-shadow .25s ease; }
 .language-option { position: relative;
                    z-index: 1;
                    display: grid;
@@ -833,6 +834,7 @@ footer .small { color: var(--soft); font-size: .85em; }
                transition: color .25s ease, transform .25s ease, box-shadow .25s ease; }
 .back-to-top > span[aria-hidden="true"] { position: relative; z-index: 1; }
 .back-to-top:hover { color: var(--navy); transform: translateY(-2px); }
+.language-selector:hover { transform: translateY(-2px); }
 .floating-tools.on-dark .language-option:not(.selected),
 .floating-tools.on-dark .back-to-top { color: var(--white); }
 /* Smaller phones: the round buttons sit a little closer to the corner so they cover less of the page. */
@@ -862,7 +864,7 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   .fade, .fade.above { opacity: 1; transform: none; transition: none; }
   .scrollcue span { animation: none; }
   .project-card, .project-carousel-control, .project-detail-overlay,
-  .project-detail-panel, .project-detail-visual img { transition: none; }
+  .project-detail-panel, .project-detail-visual img, .language-selector { transition: none; }
   html { scroll-behavior: auto; }
 }
 
