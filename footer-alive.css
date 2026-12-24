@@ -1,0 +1,210 @@
+/* =====================================================================
+   Footer, brought to life
+   Everything here hangs off the "footer-alive" class, which footer-alive.js adds. Without the script
+   the footer keeps the plain look from portfolio.css and dark-mode.css; this file never changes the
+   footer's own background, padding or text alignment, it only adds things on top.
+
+   What moves, and what it costs:
+     - a thin, still teal / cyan / blue line along the top edge with a soft glow that slowly breathes
+       above and below it;
+     - a few drifting dots and faint lines inside the footer (a small canvas, drawn by the script);
+     - a soft spotlight that follows the mouse;
+     - links with small icons, and an underline that sweeps in when you point at one.
+   Only transform and opacity are animated. Every animation starts out paused and only runs while the
+   footer is on screen (the script adds "is-live" then). Reduced motion gets a still version.
+   ===================================================================== */
+
+footer.footer-alive {
+  --fa-teal: #44C0C9;
+  --fa-cyan: #00A6D6;
+  --fa-blue: #3A62D8;
+  --fa-glow: rgba(68, 192, 201, .17);
+  position: relative;
+  isolation: isolate;
+}
+/* On the dark theme the blue is lighter (the same one the page background uses) so it still shows. */
+html[data-theme="dark"] footer.footer-alive {
+  --fa-blue: #7494F5;
+  --fa-glow: rgba(68, 192, 201, .2);
+}
+
+/* ---------- Top edge ----------
+   One strip that sits across the top of the footer. It reaches 57px up into the page (for the glow)
+   and is clipped to the footer's width, so it can never cause a sideways scroll bar. */
+footer.footer-alive .footer-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -57px;
+  height: 130px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+footer.footer-alive .footer-edge-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 55% 38% at 50% 44%, var(--fa-glow) 0%, transparent 100%);
+  opacity: .9;
+  animation: footer-breathe 7s ease-in-out infinite alternate paused;
+}
+/* The line itself: a still gradient that fades out at both ends. It only fades in once, the first time the
+   footer comes into view. */
+footer.footer-alive .footer-edge-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--fa-teal), var(--fa-cyan) 25%, var(--fa-blue) 50%, var(--fa-cyan) 75%, var(--fa-teal));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  opacity: 0;
+  transition: opacity .9s ease;
+}
+footer.footer-alive.is-revealed .footer-edge-line { opacity: 1; }
+
+@keyframes footer-breathe { from { opacity: .55; } to { opacity: 1; } }
+
+/* ---------- Drifting dots and the spotlight ---------- */
+footer.footer-alive .footer-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+footer.footer-alive .footer-net {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+footer.footer-alive .footer-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 340px;
+  height: 340px;
+  margin: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(68, 192, 201, .14), rgba(0, 166, 214, .05) 45%, transparent 68%);
+  opacity: 0;
+  transition: opacity .5s ease;
+  transform: translate3d(-400px, 0, 0);
+}
+footer.footer-alive .footer-fx.is-hover .footer-spot { opacity: 1; }
+
+/* Real content sits above the effects. */
+footer.footer-alive > ul,
+footer.footer-alive > p {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Links ---------- */
+footer.footer-alive a.footer-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  min-height: 44px;
+  padding: 0 .15em;
+  transition: color .25s ease, transform .3s cubic-bezier(.2, .7, .2, 1), text-shadow .3s ease;
+}
+footer.footer-alive .footer-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  transition: transform .3s cubic-bezier(.2, .7, .2, 1), filter .3s ease;
+}
+/* The underline sweeps in from the left and leaves to the right. */
+footer.footer-alive a.footer-link::after {
+  content: "";
+  position: absolute;
+  left: .15em;
+  right: .15em;
+  bottom: 8px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--fa-teal), var(--fa-cyan));
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform .4s cubic-bezier(.2, .7, .2, 1);
+}
+footer.footer-alive a.footer-link:hover::after,
+footer.footer-alive a.footer-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+footer.footer-alive a.footer-link:hover,
+footer.footer-alive a.footer-link:focus-visible { color: var(--white); text-shadow: 0 0 16px rgba(68, 192, 201, .55); }
+footer.footer-alive a.footer-link:hover .footer-icon,
+footer.footer-alive a.footer-link:focus-visible .footer-icon {
+  transform: scale(1.14);
+  filter: drop-shadow(0 0 5px rgba(68, 192, 201, .8));
+}
+@media (hover: hover) {
+  footer.footer-alive a.footer-link:hover { transform: translateY(-2px); }
+}
+footer.footer-alive a.footer-link:focus-visible {
+  outline: 2px solid var(--fa-cyan);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ---------- The four links: one row ----------
+   Wide screens keep the single centred row from portfolio.css (it needs about 530px). Where the row has less room
+   than that (a phone, or a phone turned sideways with the round buttons beside it) a plain wrapped row would
+   break into three and one, the email link alone on a line, so the links sit two by two instead. */
+@media (max-width: 639px), (max-height: 520px) and (orientation: landscape) and (max-width: 799px) {
+  footer.footer-alive > ul {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: start;
+    gap: 0 24px;
+  }
+}
+/* Two columns with icons need about 293px of room; on the narrowest phones the icons go so it still fits
+   beside the round buttons. */
+@media (max-width: 392px) {
+  footer.footer-alive > ul { column-gap: 20px; }
+}
+@media (max-width: 388px) {
+  footer.footer-alive .footer-icon { display: none; }
+}
+/* Below this a single column. */
+@media (max-width: 349px) {
+  footer.footer-alive > ul { grid-template-columns: max-content; }
+}
+
+/* ---------- Copyright line ---------- */
+footer.footer-alive > p { padding-top: 1em; }
+footer.footer-alive > p.small { font-size: .9em; }
+/* A hairline above it that fades out to both sides. */
+footer.footer-alive > p::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(68, 192, 201, .28), transparent);
+}
+
+/* ---------- Only run while the footer is on screen ---------- */
+footer.footer-alive.is-live .footer-edge-glow { animation-play-state: running; }
+
+/* ---------- Reduced motion: a still footer ---------- */
+@media (prefers-reduced-motion: reduce) {
+  footer.footer-alive .footer-edge-glow { animation: none; opacity: .8; }
+  footer.footer-alive .footer-spot { display: none; }
+  footer.footer-alive .footer-edge-line { opacity: 1; transition: none; }
+  footer.footer-alive a.footer-link,
+  footer.footer-alive .footer-icon,
+  footer.footer-alive a.footer-link::after { transition: color .2s ease; }
+  footer.footer-alive a.footer-link:hover { transform: none; }
+  footer.footer-alive a.footer-link:hover .footer-icon,
+  footer.footer-alive a.footer-link:focus-visible .footer-icon { transform: none; }
+}

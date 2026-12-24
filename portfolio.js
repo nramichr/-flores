@@ -702,10 +702,11 @@ if (document.body) {
                 for (let w = 0; w < weights.length; w++) {
                     if (weights[w][1] <= .002) { continue; }
                     let sprite = speckSprites[weights[w][0]][speck.style];
-                    backgroundContext.globalAlpha = sprite.peak * breath * edge * weights[w][1];
+                    // While a speck glints its glow dims a little, so the glint never makes it brighter than its normal peak.
+                    backgroundContext.globalAlpha = sprite.peak * breath * edge * weights[w][1] * (1 - .5 * glint);
                     backgroundContext.drawImage(sprite.glow, speck.x - size / 2, y - size / 2, size, size);
                     if (glint > 0) {
-                        backgroundContext.globalAlpha = sprite.peak * .6 * glint * edge * weights[w][1];
+                        backgroundContext.globalAlpha = sprite.peak * .5 * glint * edge * weights[w][1];
                         backgroundContext.drawImage(sprite.glint, speck.x - size * .45, y - size * .45, size * .9, size * .9);
                     }
                 }

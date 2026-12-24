@@ -31,6 +31,8 @@ body { position: relative;
   top: 0;
   left: 0;
   max-width: 100%;
+  /* Never taller than the page itself. When the page gets shorter after it loads (images, fonts) the canvas used to keep the old height and leave a blank strip of scrolling under the footer. */
+  max-height: 100%;
   z-index: -1;
   display: block;
   pointer-events: none;
@@ -72,6 +74,8 @@ img { max-width: 100%; height: auto; display: block; }
 .eyebrow a.underline { text-decoration: underline; }
 .eyebrow a { color: var(--soft); text-decoration: none; }
 .eyebrow a:hover { color: var(--cyan); }
+/* Phones: links in the small labels (such as "Back to projects") get a 44px tall tap area; the negative margin keeps the spacing as it was. */
+@media (max-width: 1023px), (pointer: coarse) { .eyebrow a { display: inline-block; padding: .72em 0; margin: -.72em 0; } }
 
 .lead { font-size: 1.2em; max-width: 34em; }
 
@@ -180,10 +184,10 @@ main { display: block; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.2em; }
 .band .buttons { justify-content: center; }
 /* Phones: buttons are at least 48px tall, and when there are several they share a row or each fill the whole row. */
-@media (max-width: 1023px) {
+@media (max-width: 1023px), (pointer: coarse) {
   .button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
-  .buttons:has(.button + .button) .button { flex: 1 1 auto; }
 }
+@media (max-width: 600px) { .buttons:has(.button + .button) .button { flex: 1 1 auto; } }
 
 .scrollcue { display: block;
              text-align: center;
@@ -253,10 +257,18 @@ main { display: block; }
 @media (hover: none) { .tile .overlay { opacity: 1; background-color: rgba(27,27,27,.62); text-shadow: 0 1px 4px rgba(0,0,0,.55); } }
 
 @media (hover: none) { .workrow .tile .overlay { opacity: 0; } }
+/* Narrow phones: smaller dashboard titles so even a long Spanish title fits inside its picture. */
+@media (max-width: 480px) {
+  .tile .overlay { padding: 10px 16px; }
+  .tile .overlay strong { font-size: 1.15em; line-height: 1.2; }
+  .tile .overlay em { font-size: .85em; line-height: 1.3; }
+}
 
-/* The small "View experience" label has to fit inside the logo thumbnail when a mouse hovers it. */
-.workrow .tile .overlay { padding: 6px; }
-.workrow .tile .overlay small { font-size: .7em; letter-spacing: .06em; line-height: 1.3; overflow-wrap: anywhere; }
+/* On a phone the logo thumbnail is only 120px wide, so the small "View experience" label (shown when a mouse hovers it) is set smaller to fit. */
+@media (max-width: 599px) {
+  .workrow .tile .overlay { padding: 6px; }
+  .workrow .tile .overlay small { font-size: .7em; letter-spacing: .06em; line-height: 1.3; overflow-wrap: anywhere; }
+}
 
 
 .intro { display: flex; flex-direction: column; gap: 28px; align-items: flex-start; }
@@ -302,7 +314,7 @@ main { display: block; }
 .projectlist small { font-family: "IBM Plex Mono", Consolas, monospace;
                      text-transform: uppercase; color: var(--soft); margin-right: 12px; }
 /* Phones: a taller tap area for each project link (the row spacing stays about the same). */
-@media (max-width: 1023px) {
+@media (max-width: 1023px), (pointer: coarse) {
   .projectlist li { padding: 8px 0; }
   .projectlist a { display: inline-block; padding: 8px 0; }
 }
@@ -340,6 +352,9 @@ main { display: block; }
 .project-gallery-count { color: var(--muted); }
 .project-carousel {
   position: relative;
+  /* An even number of pixels wide. With an odd width (375px and 393px phones) the centered card ended up half a pixel
+     off center, got a tiny 3D tilt, and most of it could not be tapped. Browsers without round() just ignore this line. */
+  width: round(down, 100%, 2px);
   flex: 1 1 320px;
   min-height: clamp(280px, 46vh, 390px);
   margin: 18px 0 0;
@@ -648,7 +663,7 @@ main { display: block; }
 .seemore { display: inline-block; margin-top: 1.4em; font-family: "IBM Plex Mono", Consolas, monospace;
            text-transform: uppercase; font-size: .85em; letter-spacing: .06em; }
 /* Phones: the "see more" links get a 44px tall tap area; the padding replaces most of the old top margin. */
-@media (max-width: 1023px) { .seemore { margin-top: .5em; padding: .85em 0; } }
+@media (max-width: 1023px), (pointer: coarse) { .seemore { margin-top: .5em; padding: .85em 0; } }
 
 /* skills table */
 .tablewrap { overflow-x: auto; }
@@ -727,7 +742,7 @@ footer a { color: var(--teal); text-decoration: none;
 footer a:hover { color: var(--white); }
 footer .small { color: var(--soft); font-size: .85em; }
 /* Phones and tablets: footer links are 44px tall tap areas. */
-@media (max-width: 1023px) {
+@media (max-width: 1023px), (pointer: coarse) {
   footer ul { gap: 0 24px; margin-bottom: .4em; }
   footer a { display: inline-flex; align-items: center; min-height: 44px; }
 }
@@ -1051,6 +1066,10 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   height: 40px;
   font-size: 1.3em;
 }
+/* Touch screens and tablets: arrow buttons big enough for a thumb. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .project-gallery-controls .project-carousel-control { width: 48px; height: 48px; }
+}
 .project-gallery-scrubber {
   display: flex;
   align-items: center;
@@ -1084,6 +1103,13 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   .project-gallery-controls .project-carousel-control { width: 48px; height: 48px; flex: none; }
   .project-gallery-scrubber { min-width: 0; gap: 10px; }
   .project-gallery-ticks { gap: 5px; min-width: 0; }
+}
+/* The narrowest phones: slightly smaller arrows and tighter spacing so the row stays clear of the round buttons on the right. */
+@media (max-width: 360px) {
+  .project-gallery-controls { gap: 8px; }
+  .project-gallery-controls .project-carousel-control { width: 44px; height: 44px; }
+  .project-gallery-scrubber { gap: 8px; }
+  .project-gallery-ticks { gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .project-gallery-tick { transition: none; }
@@ -1124,7 +1150,7 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   from { outline: 3px solid rgba(68,192,201,.75); outline-offset: 0; }
   to { outline: 3px solid rgba(68,192,201,0); outline-offset: var(--pulse-reach); }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   /* Keep the pulse inside the 20px page margin so it isn't cut off at the screen edge. */
   .project-panel:target { --pulse-reach: 12px; }
 }
@@ -1201,13 +1227,16 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   object-fit: contain;
   object-position: center;
 }
-@media (max-width: 760px) {
+/* Up to 900px (tablets held upright too) the text and the picture are stacked; side by side they leave the text only about 280px. */
+@media (max-width: 900px) {
   .project-panel, .project-panel:has(.project-panel-visual img + img) { min-height: 0; grid-template-columns: 1fr; }
   /* On phones the frame hugs the picture: full width, natural proportions, capped so tall posters still fit the screen. */
   .project-panel-visual { order: -1; padding: 16px; gap: 14px; }
   .project-panel-visual img { height: auto; max-height: 62vh; flex: none; }
   .project-panel-copy { padding: 30px 24px 32px; }
   .project-panel-copy h2 { font-size: clamp(1.8em, 8.6vw, 3em); }
-  /* The project link is a 44px tall tap area. */
+}
+/* The project link is a 44px tall tap area on phones, tablets and any touch screen. */
+@media (max-width: 900px), (pointer: coarse) {
   .project-panel-link { display: inline-flex; align-items: center; min-height: 44px; }
 }
