@@ -13,7 +13,9 @@
 }
 
 /* Only vertical scrolling: nothing on the page should ever add a sideways scroll bar. */
-html { scroll-behavior: smooth; overflow-x: hidden; }
+html { scroll-behavior: smooth; overflow-x: hidden;
+       /* Phones keep the font sizes written here when the screen turns sideways. */
+       -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body { position: relative;
        isolation: isolate;
@@ -34,10 +36,14 @@ body { position: relative;
   pointer-events: none;
 }
 
-h1, h2, h3 { line-height: 1.15; font-weight: 700; }
-h1 { font-size: 2.5em; margin: 0 0 .4em; }
-h2 { font-size: 2em; margin: 0 0 .6em; }
+h1, h2, h3 { line-height: 1.15; font-weight: 700; overflow-wrap: break-word; }
+/* clamp() = smallest size, size that follows the screen width, biggest size. Phones get smaller headings so long titles do not run to five lines. */
+h1 { font-size: clamp(2em, 9vw + 5px, 2.5em); margin: 0 0 .4em; }
+h2 { font-size: clamp(1.55em, 6.4vw + 3px, 2em); margin: 0 0 .6em; }
 h3 { font-size: 1.3em; margin: 0 0 .3em; }
+
+/* Long words, emails and web addresses wrap instead of pushing the page wider than the screen. */
+main p, main li, main td, main figcaption, main label, footer p { overflow-wrap: anywhere; }
 
 a { color: var(--cyan); transition: color .25s ease; }
 a:hover { color: var(--navy); }
@@ -69,7 +75,10 @@ img { max-width: 100%; height: auto; display: block; }
 
 .lead { font-size: 1.2em; max-width: 34em; }
 
-header { padding: 16px 20px; }
+header { padding: 16px 20px;
+         /* On a phone turned sideways the notch must not sit on top of the logo or the menu button. */
+         padding-left: max(20px, env(safe-area-inset-left));
+         padding-right: max(20px, env(safe-area-inset-right)); }
 nav { display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -84,7 +93,14 @@ nav { display: flex;
               background: none;
               border: none;
               color: var(--ink);
-              cursor: pointer; }
+              cursor: pointer;
+              /* A 48px square is easy to hit with a thumb; the negative margin keeps the icon lined up with the page margin. */
+              display: grid;
+              place-items: center;
+              width: 48px;
+              height: 48px;
+              padding: 0;
+              margin-right: -6px; }
 nav ul { order: 3;
          width: 100%;
          list-style-type: none;
@@ -104,10 +120,23 @@ nav ul a { display: block;
            transition: background-color .25s ease; }
 nav ul a:hover, nav ul a.active { background-color: #A8DEE2; color: var(--ink); }
 
+/* Phone and tablet menu: every link is a full-width row at least 48px tall, and the logo is easy to tap. */
+@media (max-width: 1023px) {
+  #logo { display: flex; align-items: center; min-height: 48px; }
+  nav ul a { display: flex; align-items: center; min-height: 48px; }
+  #navLeft li:first-child { border-top: 1px solid var(--teal); }
+}
+
 /* ---------- Main ---------- */
 main { display: block; }
-.container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
-.section { padding: 50px 0; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 20px;
+             /* Keeps text clear of a phone's notch when the screen is turned sideways. */
+             padding-left: max(20px, env(safe-area-inset-left));
+             padding-right: max(20px, env(safe-area-inset-right)); }
+/* A container inside a container (the Skills page) would double the side margin, so on phones and tablets only the outer one keeps it. */
+@media (max-width: 1023px) { .container .container { padding-left: 0; padding-right: 0; } }
+/* Only top and bottom: a bare "padding: 50px 0" here used to wipe out .container's side padding. */
+.section { padding-top: 50px; padding-bottom: 50px; }
 .band { background-color: var(--gray); padding: 50px 0; text-align: center; }
 .band .lead { margin: 0 auto 1em; }
 
@@ -117,7 +146,7 @@ main { display: block; }
         gap: 30px;
         padding-top: 40px;
         padding-bottom: 20px; }
-#hero h1 { font-size: 2.6em; }
+#hero h1 { font-size: clamp(2em, 9.3vw + 5px, 2.6em); }
 #hero p { font-size: 1.1em; max-width: 20em; }
 
 
@@ -150,6 +179,11 @@ main { display: block; }
 .button.outline:hover { background-color: var(--cyan); color: var(--white); }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.2em; }
 .band .buttons { justify-content: center; }
+/* Phones: buttons are at least 48px tall, and when there are several they share a row or each fill the whole row. */
+@media (max-width: 1023px) {
+  .button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .buttons:has(.button + .button) .button { flex: 1 1 auto; }
+}
 
 .scrollcue { display: block;
              text-align: center;
@@ -193,6 +227,9 @@ main { display: block; }
 .workrow { display: flex; align-items: flex-start; gap: 16px; padding: 20px 0; }
 .workrow + .workrow { border-top: 1px solid #E5E5E5; }
 .workrow .tile { flex: 0 0 120px; max-width: none; background-color: var(--white); }
+/* min-width: 0 lets the text beside the logo shrink and wrap instead of forcing the row wider than the screen. */
+.workrow > div:not(.tile) { min-width: 0; }
+@media (max-width: 359px) { .workrow { gap: 12px; } .workrow .tile { flex-basis: 96px; } }
 .tile.logo img { object-fit: contain; padding: 14% 18%; }
 .tile.logo.wide img { padding: 14% 6%; }  
 
@@ -208,10 +245,18 @@ main { display: block; }
 
 .grid.featured .tile img { aspect-ratio: 16 / 9; }
 .featured object { max-width: 100%; }
+/* The certificate keeps its shape when the page is narrower than the 1000px it is written for (a fixed height would stretch it). */
+.featured object { height: auto; aspect-ratio: 1000 / 828; }
+.featured object[type="image/png"] { aspect-ratio: 4 / 3; }
 
-@media (hover: none) { .tile .overlay { opacity: 1; background-color: rgba(27,27,27,.55); } }
+/* Touch screens have no hover, so the dashboard titles are always shown; a slightly darker veil and a soft shadow keep them readable on busy pictures. */
+@media (hover: none) { .tile .overlay { opacity: 1; background-color: rgba(27,27,27,.62); text-shadow: 0 1px 4px rgba(0,0,0,.55); } }
 
 @media (hover: none) { .workrow .tile .overlay { opacity: 0; } }
+
+/* The small "View experience" label has to fit inside the logo thumbnail when a mouse hovers it. */
+.workrow .tile .overlay { padding: 6px; }
+.workrow .tile .overlay small { font-size: .7em; letter-spacing: .06em; line-height: 1.3; overflow-wrap: anywhere; }
 
 
 .intro { display: flex; flex-direction: column; gap: 28px; align-items: flex-start; }
@@ -241,6 +286,12 @@ main { display: block; }
 .marquee.moving .track { animation: slide 45s linear infinite; }
 .marquee:hover .track { animation-play-state: paused; }
 @keyframes slide { to { transform: translateX(-50%); } }
+/* For people who ask for less motion the strip does not slide, so instead of a sideways scroll bar the photos wrap into rows. */
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow: visible; }
+  .marquee .track { width: auto; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .marquee img { margin-right: 0; max-width: 100%; object-fit: cover; }
+}
 
 .gallery figcaption { font-family: "IBM Plex Mono", Consolas, monospace;
                       text-transform: uppercase; letter-spacing: .06em;
@@ -250,6 +301,11 @@ main { display: block; }
 .projectlist li { padding: 14px 0; border-bottom: 1px solid #E5E5E5; }
 .projectlist small { font-family: "IBM Plex Mono", Consolas, monospace;
                      text-transform: uppercase; color: var(--soft); margin-right: 12px; }
+/* Phones: a taller tap area for each project link (the row spacing stays about the same). */
+@media (max-width: 1023px) {
+  .projectlist li { padding: 8px 0; }
+  .projectlist a { display: inline-block; padding: 8px 0; }
+}
 
 .project-gallery {
   position: relative;
@@ -591,6 +647,8 @@ main { display: block; }
 .section .award { background-color: var(--gray); }
 .seemore { display: inline-block; margin-top: 1.4em; font-family: "IBM Plex Mono", Consolas, monospace;
            text-transform: uppercase; font-size: .85em; letter-spacing: .06em; }
+/* Phones: the "see more" links get a 44px tall tap area; the padding replaces most of the old top margin. */
+@media (max-width: 1023px) { .seemore { margin-top: .5em; padding: .85em 0; } }
 
 /* skills table */
 .tablewrap { overflow-x: auto; }
@@ -602,9 +660,31 @@ th { font-family: "IBM Plex Mono", Consolas, monospace;
      letter-spacing: .08em; border-bottom: 2px solid var(--teal); }
 tr:hover td { background-color: var(--gray); }
 
+/* Phones: no table to scroll sideways. Each row becomes a card with the tool name as its heading and every
+   detail under its own label. The headings row stays in the page for screen readers but is hidden from sight. */
+@media (max-width: 600px) {
+  .tablewrap { overflow: visible; }
+  #skillsTable, #skillsTable caption, #skillsTable tbody, #skillsTable tr, #skillsTable td { display: block; }
+  #skillsTable thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+                       clip-path: inset(50%); white-space: nowrap; border: 0; }
+  #skillsTable tr { margin: 0 0 12px; padding: 12px 16px 10px; border: 1px solid rgba(128,128,128,.25); border-radius: 12px; }
+  #skillsTable tr:hover { background-color: rgba(128,128,128,.08); }
+  #skillsTable tr:hover td { background-color: transparent; }
+  #skillsTable td { padding: 4px 0; border-bottom: 0; }
+  #skillsTable td:first-child { padding: 0 0 6px; font-size: 1.2em; font-weight: 700; }
+  #skillsTable td:nth-child(n+2)::before { display: block; font-family: "IBM Plex Mono", Consolas, monospace; text-transform: uppercase;
+                                          font-size: .72em; letter-spacing: .08em; opacity: .65; }
+  #skillsTable td:nth-child(2)::before { content: "Skill level"; }
+  #skillsTable td:nth-child(3)::before { content: "Where I used it"; }
+  html:lang(es) #skillsTable td:nth-child(2)::before { content: "Nivel de dominio"; }
+  html:lang(es) #skillsTable td:nth-child(3)::before { content: "D\00F3nde la he utilizado"; }
+}
+
 /* experience */
 .job { border-left: 3px solid var(--teal); padding-left: 18px; margin-bottom: 30px; }
 .job .when { font-family: "IBM Plex Mono", Consolas, monospace; color: var(--muted); font-size: .85em; margin: 0; }
+/* Phones: the bullet lists use less of the screen width for their indent. */
+@media (max-width: 600px) { .job { padding-left: 14px; } .job ul { padding-left: 1.2em; } }
 
 /* forms */
 form { display: flex; flex-direction: column; gap: 6px; max-width: 540px; }
@@ -616,10 +696,19 @@ input, textarea { font: inherit;
                   border: none;
                   border-bottom: 2px solid #DDDDDD;
                   background-color: var(--gray);
+                  /* iPhones add rounded corners and an inner shadow unless this is switched off. */
+                  -webkit-appearance: none;
+                  appearance: none;
+                  border-radius: 0;
+                  min-height: 48px;
+                  max-width: 100%;
                   transition: border-color .25s ease; }
+/* The message box can be made taller but never wider than the form. */
+textarea { resize: vertical; }
 input:focus, textarea:focus { outline: none; border-bottom-color: var(--teal); }
 #skillFilter { max-width: 320px; width: 100%; margin-bottom: 1em; }
 form .button { align-self: flex-start; margin-top: 16px; }
+@media (max-width: 480px) { form .button { align-self: stretch; } #skillFilter { max-width: none; } }
 
 #mobile { display: inline; }
 #desktop { display: none; }
@@ -628,6 +717,8 @@ footer { background-color: var(--ink);
          color: var(--white);
          text-align: center;
          padding: 40px 20px;
+         padding-left: max(20px, env(safe-area-inset-left));
+         padding-right: max(20px, env(safe-area-inset-right));
          font-size: .9em; }
 footer ul { list-style: none; padding: 0; margin: 0 0 1em;
             display: flex; justify-content: center; flex-wrap: wrap; gap: 26px; }
@@ -635,10 +726,21 @@ footer a { color: var(--teal); text-decoration: none;
            text-transform: uppercase; letter-spacing: .14em; font-size: .9em; }
 footer a:hover { color: var(--white); }
 footer .small { color: var(--soft); font-size: .85em; }
+/* Phones and tablets: footer links are 44px tall tap areas. */
+@media (max-width: 1023px) {
+  footer ul { gap: 0 24px; margin-bottom: .4em; }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+/* On a phone the round buttons float over the right edge, so the footer text is left-aligned and stops before them. */
+@media (max-width: 639px) {
+  footer { text-align: left; padding-right: calc(76px + env(safe-area-inset-right)); }
+  footer ul { justify-content: flex-start; }
+}
 
 .floating-tools { position: fixed;
-                  right: 20px;
-                  bottom: 24px;
+                  /* Stay clear of rounded corners and the home bar on phones. */
+                  right: max(20px, env(safe-area-inset-right));
+                  bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px));
                   z-index: 10;
                   display: flex;
                   flex-direction: column;
@@ -718,6 +820,16 @@ footer .small { color: var(--soft); font-size: .85em; }
 .back-to-top:hover { color: var(--navy); transform: translateY(-2px); }
 .floating-tools.on-dark .language-option:not(.selected),
 .floating-tools.on-dark .back-to-top { color: var(--white); }
+/* Smaller phones: the round buttons sit a little closer to the corner so they cover less of the page. */
+@media (max-width: 480px) {
+  .floating-tools { right: max(12px, env(safe-area-inset-right)); bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); gap: 6px; }
+}
+/* A phone turned sideways is short, so the three buttons line up in a row instead of a column that would fill the screen. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .floating-tools { flex-direction: row; align-items: flex-end; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  footer { text-align: left; padding-right: calc(184px + env(safe-area-inset-right)); }
+  footer ul { justify-content: flex-start; }
+}
 
 html.language-transition-running #wrapper,
 html.language-transition-pending #wrapper { pointer-events: none; }
@@ -741,8 +853,9 @@ html.language-transition-pending #wrapper { visibility: hidden; }
 
 
 @media (min-width: 600px) {
-  h1 { font-size: 3.2em; }
-  #hero h1 { font-size: 3.4em; }
+  /* Still scales with the screen on tablets; from about 1000px wide up these are the full sizes. */
+  h1 { font-size: clamp(2.5em, 4.2vw + 14px, 3.2em); }
+  #hero h1 { font-size: clamp(2.6em, 5.2vw + 14px, 3.4em); }
   .tile { flex: 1 1 50%; max-width: 50%; }
   .intro { flex-direction: row; align-items: center; }
   .writeup { flex-direction: row; }
@@ -784,7 +897,8 @@ html.language-transition-pending #wrapper { visibility: hidden; }
 
 @media (max-width: 760px) {
   .project-gallery-inner { padding-top: 16px; padding-bottom: 40px; }
-  .project-carousel { min-height: 390px; flex-basis: 390px; }
+  /* The ring only needs the card height plus its reflection, so the box is shorter than before (less empty space above and below). */
+  .project-carousel { min-height: 330px; flex-basis: 330px; }
   .project-carousel-track {
     top: calc(50% - 95px);
     height: 190px;
@@ -800,22 +914,64 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   .project-gallery-bottom { align-items: flex-start; flex-direction: column; }
   .project-gallery-help { text-align: left; }
   .project-detail-overlay { padding: 12px; }
+  /* A column that scrolls when the project is taller than the screen. dvh is the visible height on phones whose
+     address bar slides away; the vh line is the fallback for browsers that do not know dvh. */
   .project-detail-panel {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: auto;
     max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     min-height: 0;
-    grid-template-columns: 1fr;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .project-detail-visual {
     order: -1;
-    height: clamp(260px, 46vh, 460px);
+    flex: none;
+    height: clamp(220px, 40vh, 420px);
+    height: clamp(220px, 40dvh, 420px);
     min-height: 0;
     padding: 16px;
   }
-  .project-detail-copy { padding: 30px 24px 32px; }
-  .project-detail-copy h2 { font-size: clamp(2em, 10vw, 3em); }
+  .project-detail-copy { flex: none; padding: 26px 22px 28px; }
+  .project-detail-copy h2 { font-size: clamp(1.9em, 9vw, 3em); }
+  /* The close button stays in the top right corner while the text scrolls underneath it. The negative bottom margin
+     is its own height plus margins, so the picture below still starts at the very top of the panel. */
+  .project-detail-close {
+    position: sticky;
+    order: -2;
+    flex: none;
+    align-self: flex-end;
+    top: 12px;
+    margin: 12px 12px -56px 0;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  }
+  .project-detail-link, .project-detail-back { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* A phone turned sideways: the popup goes back to two columns and only the text column scrolls, instead of stacking a
+   tall picture above the text on a screen that is barely 375px high. */
+@media (orientation: landscape) and (max-height: 640px) {
+  .project-detail-overlay { padding: 12px; }
+  .project-detail-panel {
+    display: grid;
+    grid-template-columns: .9fr 1.1fr;
+    grid-template-rows: minmax(0, 1fr);
+    height: calc(100vh - 24px);
+    height: calc(100dvh - 24px);
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 18px;
+  }
+  .project-detail-close { position: absolute; order: 0; top: 10px; right: 10px; margin: 0; }
+  .project-detail-visual { order: 0; height: auto; padding: 14px; }
+  .project-detail-copy { align-self: stretch; overflow-y: auto; padding: 20px 24px; }
+  .project-detail-copy h2 { margin-bottom: 12px; font-size: clamp(1.6em, 4.4vw, 2.4em); }
+  .project-detail-category { margin-bottom: 10px; }
+  .project-detail-tags { margin: 14px 0 12px; }
 }
 
 
@@ -854,6 +1010,20 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   filter: saturate(1.1);
 }
 .project-card:focus-visible { outline-color: var(--teal); }
+/* After a project is closed with a mouse or tap the card glows, then fades back over 30 seconds. */
+.project-card.is-lit {
+  --card-glow: rgba(68,192,201,.9);
+  border-color: rgba(181,250,255,.95);
+  /* Same layer order as the resting shadow (outer, inset) so the browser can fade between them. */
+  box-shadow: 0 0 28px var(--card-glow), inset 0 0 0 1px rgba(255,255,255,.22), 0 0 48px rgba(68,192,201,.35);
+}
+.project-card.is-lit .project-card-title { opacity: 1; transform: none; }
+.project-card.is-snap, .project-card.is-snap .project-card-title { transition: none; }
+.project-card.is-fading { transition: border-color 30s linear, box-shadow 30s linear; }
+.project-card.is-fading .project-card-title { transition: opacity 30s linear, transform 30s linear; }
+/* Hovering during the fade still responds right away. */
+.project-card.is-fading:hover { transition-duration: .3s; }
+.project-card.is-fading:hover .project-card-title { transition-duration: .25s; }
 .project-card::after {
   top: calc(100% + 6px);
   height: 64px;
@@ -909,8 +1079,11 @@ html.language-transition-pending #wrapper { visibility: hidden; }
 .project-gallery-bottom { margin-top: 22px; }
 
 @media (max-width: 760px) {
-  .project-gallery-controls { margin-top: 8px; }
-  .project-gallery-ticks { gap: 6px; }
+  .project-gallery-controls { margin-top: 8px; gap: 14px; }
+  /* 48px arrow buttons for thumbs; the counter and ticks in the middle are allowed to shrink so the whole row fits on a 320px screen. */
+  .project-gallery-controls .project-carousel-control { width: 48px; height: 48px; flex: none; }
+  .project-gallery-scrubber { min-width: 0; gap: 10px; }
+  .project-gallery-ticks { gap: 5px; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .project-gallery-tick { transition: none; }
@@ -928,8 +1101,7 @@ html.language-transition-pending #wrapper { visibility: hidden; }
 .project-panel {
   position: relative;
   display: grid;
-  min-height: 620px;
-  grid-template-columns: .9fr 1.1fr;
+  min-height: 620px;  grid-template-columns: .9fr 1.1fr;
   overflow: hidden;
   border: 1px solid rgba(31,63,143,.12);
   border-radius: 24px;
@@ -938,7 +1110,27 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   scroll-margin-top: 24px;
 }
 .project-panel:has(.project-panel-visual img + img) { min-height: 760px; }
-.project-panel:target { box-shadow: 0 24px 70px rgba(31,63,143,.14), 0 0 0 2px var(--teal); }
+/* The project a link points to (for example tableau.html#OpenUniversity) pulses softly, and its teal
+   outline fades away over 30 seconds instead of staying on the card. */
+.project-panel:target {
+  --pulse-reach: 26px;
+  animation: project-panel-settle 30s linear, project-panel-pulse 2.5s ease-out 12;
+}
+@keyframes project-panel-settle {
+  from { box-shadow: 0 24px 70px rgba(31,63,143,.14), 0 0 0 2px var(--teal); }
+  to { box-shadow: 0 24px 70px rgba(31,63,143,.14), 0 0 0 2px rgba(68,192,201,0); }
+}
+@keyframes project-panel-pulse {
+  from { outline: 3px solid rgba(68,192,201,.75); outline-offset: 0; }
+  to { outline: 3px solid rgba(68,192,201,0); outline-offset: var(--pulse-reach); }
+}
+@media (max-width: 760px) {
+  /* Keep the pulse inside the 20px page margin so it isn't cut off at the screen edge. */
+  .project-panel:target { --pulse-reach: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-panel:target { animation: project-panel-settle 30s linear; }
+}
 .project-panel-copy {
   align-self: center;
   padding: clamp(28px, 5vw, 72px);
@@ -1015,5 +1207,7 @@ html.language-transition-pending #wrapper { visibility: hidden; }
   .project-panel-visual { order: -1; padding: 16px; gap: 14px; }
   .project-panel-visual img { height: auto; max-height: 62vh; flex: none; }
   .project-panel-copy { padding: 30px 24px 32px; }
-  .project-panel-copy h2 { font-size: clamp(2em, 10vw, 3em); }
+  .project-panel-copy h2 { font-size: clamp(1.8em, 8.6vw, 3em); }
+  /* The project link is a 44px tall tap area. */
+  .project-panel-link { display: inline-flex; align-items: center; min-height: 44px; }
 }

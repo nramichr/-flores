@@ -15,8 +15,8 @@ if (menuButton && siteNav) {
 
 
 let page = location.pathname.split("/").pop() || "index.html";
-if (page === "tableau.html" || page === "python.html") { page = "projects.html"; }
-if (page === "tableau-es.html" || page === "python-es.html") { page = "projects-es.html"; }
+if (page === "tableau.html" || page === "python.html" || page === "javascript.html") { page = "projects.html"; }
+if (page === "tableau-es.html" || page === "python-es.html" || page === "javascript-es.html") { page = "projects-es.html"; }
 document.querySelectorAll("nav ul a").forEach(function(link) {
     if (link.getAttribute("href") === page) {
         link.classList.add("active");
@@ -31,7 +31,14 @@ if (year) { year.textContent = new Date().getFullYear(); }
 const languageTransitionStorageKey = "portfolio-language-transition";
 // The floating language and back-to-top buttons are left out so they stay put during the transition.
 const languageTransitionVisualSelector = ".tile, .button, .job, .project-card, #heatmap, img, input, textarea, select, #menuButton";
-const languageTransitionPalette = ["#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];
+// On the dark theme the navy speck would vanish, so it becomes a lighter blue (see dark-mode.js).
+function pickLanguageTransitionPalette() {
+    return document.documentElement.dataset.theme === "dark"
+        ? ["#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#8FADFF"]
+        : ["#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];
+}
+let languageTransitionPalette = pickLanguageTransitionPalette();
+document.addEventListener("themechange", function() { languageTransitionPalette = pickLanguageTransitionPalette(); });
 let languageTransition = null;
 
 function languageTransitionRectIsVisible(rect) {
@@ -542,8 +549,120 @@ if (document.body) {
         let pixelRatio = 1;
         let lastFrame = 0;
         let particles = [];
-        let particleColors = ["#44C0C9", "#00A6D6", "#44C0C9", "#1F3F8F"];
         let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // ---- Colors, and fading them when the theme changes ----
+        // Every small dot picks one of four color slots, so a theme change only has to mix four colors.
+        // The navy slot becomes a lighter blue on the dark theme so it stays visible.
+        let dotPalettes = {
+            light: [[68, 192, 201], [0, 166, 214], [68, 192, 201], [31, 63, 143]],
+            dark: [[68, 192, 201], [0, 166, 214], [68, 192, 201], [116, 148, 245]]
+        };
+        // 0 is the light theme, 1 is the dark theme, and anything in between is a fade in progress.
+        // dark-mode.js says how long the fade lasts; it runs inside the animation loop below, so no
+        // extra loop is ever started.
+        let themeAmount = document.documentElement.dataset.theme === "dark" ? 1 : 0;
+        let themeFade = null;
+        let dotColors = ["", "", "", ""];
+
+        function updateThemeFade(time) {
+            if (!themeFade) { return; }
+            let progress = themeFade.duration > 0
+                ? Math.min(Math.max((time - themeFade.start) / themeFade.duration, 0), 1)
+                : 1;
+            let eased = progress * progress * (3 - 2 * progress);
+            themeAmount = progress >= 1 ? themeFade.to : themeFade.from + (themeFade.to - themeFade.from) * eased;
+            if (progress >= 1) { themeFade = null; }
+        }
+
+        function mixDotColors() {
+            for (let slot = 0; slot < dotColors.length; slot++) {
+                let from = dotPalettes.light[slot];
+                let to = dotPalettes.dark[slot];
+                dotColors[slot] = "rgb(" +
+                    Math.round(from[0] + (to[0] - from[0]) * themeAmount) + "," +
+                    Math.round(from[1] + (to[1] - from[1]) * themeAmount) + "," +
+                    Math.round(from[2] + (to[2] - from[2]) * themeAmount) + ")";
+            }
+        }
+
+        // ---- Big soft specks: a second, quieter layer over the dots ----
+        // A handful of larger glowing specks drift very slowly, breathe, and now and then glint. Each is a
+        // pre-drawn sprite (radial glow, and a small cross for the glint) stamped with drawImage, so a frame
+        // costs a few dozen image draws instead of gradients. "peak" is the strongest opacity a speck is
+        // allowed to reach: low enough that text over the brightest part of a speck keeps its contrast
+        // (AA for body, muted and link text) on both themes.
+        let speckStyles = {
+            light: [{ rgb: [68, 192, 201], peak: .16 }, { rgb: [0, 166, 214], peak: .12 }, { rgb: [58, 98, 216], peak: .12 }],
+            dark: [{ rgb: [68, 192, 201], peak: .16 }, { rgb: [0, 166, 214], peak: .2 }, { rgb: [116, 148, 245], peak: .19 }]
+        };
+        let speckSprites = null;
+        let speckSpriteSize = 96;
+        let speckCoreShare = .11;
+        let specks = [];
+        let scrollOffset = window.scrollY || 0;
+        // The pointer nudges nearby dots and specks away; skipped on touch screens and for reduced motion.
+        let pointerReaction = !reducedMotion && window.matchMedia("(hover: hover)").matches;
+        let pointer = { active: false, x: 0, y: 0 };
+
+        function buildSpeckSprites() {
+            let sprites = {};
+            Object.keys(speckStyles).forEach(function(theme) {
+                sprites[theme] = speckStyles[theme].map(function(style) {
+                    let rgb = style.rgb.join(",");
+                    let size = speckSpriteSize;
+                    let glow = document.createElement("canvas");
+                    glow.width = glow.height = size;
+                    let glowContext = glow.getContext("2d");
+                    let gradient = glowContext.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+                    gradient.addColorStop(0, "rgba(" + rgb + ",1)");
+                    gradient.addColorStop(speckCoreShare, "rgba(" + rgb + ",.92)");
+                    gradient.addColorStop(.34, "rgba(" + rgb + ",.52)");
+                    gradient.addColorStop(.6, "rgba(" + rgb + ",.18)");
+                    gradient.addColorStop(1, "rgba(" + rgb + ",0)");
+                    glowContext.fillStyle = gradient;
+                    glowContext.fillRect(0, 0, size, size);
+
+                    let glint = document.createElement("canvas");
+                    glint.width = glint.height = size;
+                    let glintContext = glint.getContext("2d");
+                    let across = glintContext.createLinearGradient(0, 0, size, 0);
+                    across.addColorStop(0, "rgba(" + rgb + ",0)");
+                    across.addColorStop(.5, "rgba(" + rgb + ",1)");
+                    across.addColorStop(1, "rgba(" + rgb + ",0)");
+                    glintContext.fillStyle = across;
+                    glintContext.fillRect(0, size / 2 - 1, size, 2);
+                    let down = glintContext.createLinearGradient(0, 0, 0, size);
+                    down.addColorStop(0, "rgba(" + rgb + ",0)");
+                    down.addColorStop(.5, "rgba(" + rgb + ",1)");
+                    down.addColorStop(1, "rgba(" + rgb + ",0)");
+                    glintContext.fillStyle = down;
+                    glintContext.fillRect(size / 2 - 1, 0, 2, size);
+                    return { glow: glow, glint: glint, peak: style.peak };
+                });
+            });
+            return sprites;
+        }
+
+        function createBackgroundSpeck() {
+            let heading = Math.random() * Math.PI * 2;
+            let pace = 1.5 + Math.random() * 2.5;
+            return {
+                x: Math.random() * backgroundWidth,
+                y: Math.random() * backgroundHeight,
+                core: 1.5 + Math.random() * 2.5,
+                style: Math.floor(Math.random() * speckStyles.light.length),
+                phase: Math.random() * Math.PI * 2,
+                breathe: .25 + Math.random() * .25,
+                depth: .05 + Math.random() * .1,
+                speedX: Math.cos(heading) * pace,
+                speedY: Math.sin(heading) * pace,
+                // About a third of them glint now and then, the first time after a few quiet seconds.
+                glints: Math.random() < .35,
+                glintAt: performance.now() + 4000 + Math.random() * 12000,
+                glintStart: -1
+            };
+        }
 
         function createBackgroundParticle() {
             return {
@@ -551,15 +670,53 @@ if (document.body) {
                 y: Math.random() * backgroundHeight,
                 radius: 1.3 + Math.random() * .9,
                 alpha: .45 + Math.random() * .3,
-                color: particleColors[Math.floor(Math.random() * particleColors.length)],
+                colorSlot: Math.floor(Math.random() * dotColors.length),
                 phase: Math.random() * Math.PI * 2,
                 speedX: (Math.random() - .5) * 8,
                 speedY: (Math.random() - .5) * 8
             };
         }
 
+        function drawBackgroundSpecks(time) {
+            if (!speckSprites) { speckSprites = buildSpeckSprites(); }
+            // During a theme fade both themes' sprites are drawn, each at its share of the opacity.
+            let weights = [["light", 1 - themeAmount], ["dark", themeAmount]];
+            for (let i = 0; i < specks.length; i++) {
+                let speck = specks[i];
+                let breath = reducedMotion ? .85 : .72 + .28 * Math.sin(time * .001 * speck.breathe + speck.phase);
+                let scale = reducedMotion ? 1 : 1 + .06 * Math.sin(time * .001 * speck.breathe * 1.3 + speck.phase);
+                let y = reducedMotion ? speck.y : (((speck.y + scrollOffset * speck.depth) % backgroundHeight) + backgroundHeight) % backgroundHeight;
+                // Specks fade out towards the top and bottom of the page, where they wrap around.
+                let edge = Math.min(1, Math.min(y, backgroundHeight - y) / 80);
+                let size = speck.core * 2 / speckCoreShare * scale;
+                let glint = 0;
+                if (speck.glintStart >= 0) {
+                    let progress = (time - speck.glintStart) / 900;
+                    if (progress >= 1) {
+                        speck.glintStart = -1;
+                        speck.glintAt = time + 9000 + Math.random() * 16000;
+                    } else {
+                        glint = Math.pow(Math.sin(Math.PI * progress), 2);
+                    }
+                }
+                for (let w = 0; w < weights.length; w++) {
+                    if (weights[w][1] <= .002) { continue; }
+                    let sprite = speckSprites[weights[w][0]][speck.style];
+                    backgroundContext.globalAlpha = sprite.peak * breath * edge * weights[w][1];
+                    backgroundContext.drawImage(sprite.glow, speck.x - size / 2, y - size / 2, size, size);
+                    if (glint > 0) {
+                        backgroundContext.globalAlpha = sprite.peak * .6 * glint * edge * weights[w][1];
+                        backgroundContext.drawImage(sprite.glint, speck.x - size * .45, y - size * .45, size * .9, size * .9);
+                    }
+                }
+            }
+            backgroundContext.globalAlpha = 1;
+        }
+
         function drawBackgroundParticles(time) {
             backgroundContext.clearRect(0, 0, backgroundWidth, backgroundHeight);
+            mixDotColors();
+            drawBackgroundSpecks(time);
             for (let i = 0; i < particles.length; i++) {
                 for (let j = i + 1; j < particles.length; j++) {
                     let first = particles[i];
@@ -578,7 +735,7 @@ if (document.body) {
             particles.forEach(function(particle) {
                 let pulse = reducedMotion ? 1 : .82 + .18 * Math.sin(time * .001 + particle.phase);
                 backgroundContext.globalAlpha = particle.alpha * pulse;
-                backgroundContext.fillStyle = particle.color;
+                backgroundContext.fillStyle = dotColors[particle.colorSlot];
                 backgroundContext.beginPath();
                 backgroundContext.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
                 backgroundContext.fill();
@@ -603,8 +760,14 @@ if (document.body) {
                 particles.push(createBackgroundParticle());
             }
             particles.length = particleCount;
+            // Roughly 10 to 24 big specks, depending on how large the page is.
+            let speckCount = Math.min(24, Math.max(10, Math.round(backgroundWidth * backgroundHeight / 150000)));
+            while (specks.length < speckCount) {
+                specks.push(createBackgroundSpeck());
+            }
+            specks.length = speckCount;
             if (previousWidth && previousHeight) {
-                particles.forEach(function(particle) {
+                particles.concat(specks).forEach(function(particle) {
                     particle.x *= backgroundWidth / previousWidth;
                     particle.y *= backgroundHeight / previousHeight;
                 });
@@ -615,18 +778,69 @@ if (document.body) {
         function animateBackground(time) {
             let elapsed = lastFrame ? Math.min((time - lastFrame) / 1000, .05) : 0;
             lastFrame = time;
+            updateThemeFade(time);
+            // A gentle push away from the pointer, strongest right next to it (in page coordinates).
+            let pointerX = pointer.x;
+            let pointerY = pointer.y + scrollOffset;
+            let react = pointerReaction && pointer.active;
+            function nudge(item, strength) {
+                let dx = item.x - pointerX;
+                let dy = item.y - pointerY;
+                let distance = Math.hypot(dx, dy);
+                if (distance > 0 && distance < 140) {
+                    let push = Math.pow(1 - distance / 140, 2) * strength * elapsed;
+                    item.x += dx / distance * push;
+                    item.y += dy / distance * push;
+                }
+            }
             particles.forEach(function(particle) {
                 particle.x += particle.speedX * elapsed;
                 particle.y += particle.speedY * elapsed;
+                if (react) { nudge(particle, 22); }
                 if (particle.x < -2) { particle.x = backgroundWidth + 2; }
                 if (particle.x > backgroundWidth + 2) { particle.x = -2; }
                 if (particle.y < -2) { particle.y = backgroundHeight + 2; }
                 if (particle.y > backgroundHeight + 2) { particle.y = -2; }
             });
+            specks.forEach(function(speck) {
+                speck.x += speck.speedX * elapsed;
+                speck.y += speck.speedY * elapsed;
+                if (react) { nudge(speck, 14); }
+                if (speck.x < -40) { speck.x = backgroundWidth + 40; }
+                if (speck.x > backgroundWidth + 40) { speck.x = -40; }
+                if (speck.y < 0) { speck.y += backgroundHeight; }
+                if (speck.y > backgroundHeight) { speck.y -= backgroundHeight; }
+                if (speck.glints && speck.glintStart < 0 && time >= speck.glintAt) { speck.glintStart = time; }
+            });
             drawBackgroundParticles(time);
             window.requestAnimationFrame(animateBackground);
         }
 
+        // dark-mode.js announces the change and how long its color fade lasts. The dots and specks fade
+        // over that same time inside the animation loop; with no animation (or no duration) it is instant.
+        document.addEventListener("themechange", function(event) {
+            let duration = event.detail && event.detail.duration ? event.detail.duration : 0;
+            themeFade = {
+                from: themeAmount,
+                to: document.documentElement.dataset.theme === "dark" ? 1 : 0,
+                start: performance.now(),
+                duration: duration
+            };
+            if (reducedMotion || !duration) {
+                updateThemeFade(performance.now());
+                drawBackgroundParticles(performance.now());
+            }
+        });
+        window.addEventListener("scroll", function() { scrollOffset = window.scrollY; }, { passive: true });
+        if (pointerReaction) {
+            window.addEventListener("pointermove", function(event) {
+                if (event.pointerType !== "mouse") { return; }
+                pointer.active = true;
+                pointer.x = event.clientX;
+                pointer.y = event.clientY;
+            }, { passive: true });
+            document.documentElement.addEventListener("pointerleave", function() { pointer.active = false; });
+        }
         window.addEventListener("resize", resizeBackgroundCanvas);
         if (window.ResizeObserver) {
             let pageSizeObserver = new ResizeObserver(resizeBackgroundCanvas);
@@ -644,10 +858,10 @@ if (projectGallery) {
     // The gallery data mirrors the projects that were previously listed below the carousel.
     let projectGalleryProjects = [
         {
-            name: { en: "Spotify Global Top 50 holiday dashboard", es: "Panel festivo de Spotify Global Top 50" },
+            name: { en: "Spotify Global Top 50: The Holiday Takeover", es: "Spotify Global Top 50: la temporada festiva toma las listas" },
             description: {
                 en: "I tracked the Spotify Global Top 50 for Dec 5 to 11, 2025. Holiday classics jumped into the top spots, with Mariah Carey and Wham! at #2 and #3, while Taylor Swift's \"The Fate of Ophelia\" held #1. This dashboard shows how the holiday wave shifts the charts each year.",
-                es: "Di seguimiento a Spotify Global Top 50 del 5 al 11 de diciembre de 2025. Los cl\u00e1sicos festivos llegaron a los primeros puestos: Mariah Carey y Wham! ocuparon el segundo y tercer lugar, mientras que \"The Fate of Ophelia\" de Taylor Swift se mantuvo en el primero. Este panel muestra c\u00f3mo la temporada festiva modifica las listas cada a\u00f1o."
+                es: "Di seguimiento a Spotify Global Top 50 del 5 al 11 de diciembre de 2025. Los cl\u00e1sicos festivos llegaron a los primeros puestos: Mariah Carey y Wham! ocuparon el segundo y tercer lugar, mientras que \u201cThe Fate of Ophelia\u201d de Taylor Swift se mantuvo en el primero. Este panel muestra c\u00f3mo la temporada festiva modifica las listas cada a\u00f1o."
             },
             tags: { en: ["Tableau"], es: ["Tableau"] },
             id: "Spotify",
@@ -663,7 +877,7 @@ if (projectGallery) {
         {
             name: { en: "2024 Paris Olympic Medals", es: "Medallas de los Juegos Ol\u00edmpicos de Par\u00eds 2024" },
             description: {
-                en: "I analyzed Olympic medal counts across different countries and time periods. This dashboard highlights the performance of nations in the Winter and Summer Olympics.",
+                en: "I analyzed the Olympic medal counts across different countries and time periods. This dashboard highlights the performance of various nations in the Winter and Summer Olympics.",
                 es: "Analic\u00e9 la cantidad de medallas ol\u00edmpicas de distintos pa\u00edses y periodos. Este panel destaca el desempe\u00f1o de varias naciones en los Juegos Ol\u00edmpicos de Invierno y de Verano."
             },
             tags: { en: ["Tableau"], es: ["Tableau"] },
@@ -680,7 +894,7 @@ if (projectGallery) {
         {
             name: { en: "Monkeypox Outbreak", es: "Brote de viruela s\u00edmica" },
             description: {
-                en: "I analyzed Monkeypox outbreak data across different regions and time periods. This dashboard provides insights into the spread and impact of the outbreak.",
+                en: "I analyzed the Monkeypox outbreak data across different regions and time periods. This dashboard provides insights into the spread and impact of the outbreak.",
                 es: "Analic\u00e9 los datos del brote de viruela s\u00edmica en distintas regiones y periodos. Este panel ofrece informaci\u00f3n sobre la propagaci\u00f3n y el impacto del brote."
             },
             tags: { en: ["Tableau"], es: ["Tableau"] },
@@ -697,7 +911,7 @@ if (projectGallery) {
         {
             name: { en: "Top 100 Independent Restaurants", es: "Los 100 mejores restaurantes independientes" },
             description: {
-                en: "I analyzed restaurant performance across different metrics and time periods. This dashboard provides insights into customer satisfaction, revenue trends, and operational efficiency.",
+                en: "I analyzed the performance of various restaurants across different metrics and time periods. This dashboard provides insights into customer satisfaction, revenue trends, and operational efficiency.",
                 es: "Analic\u00e9 el desempe\u00f1o de varios restaurantes seg\u00fan distintas m\u00e9tricas y periodos. Este panel ofrece informaci\u00f3n sobre la satisfacci\u00f3n del cliente, las tendencias de ingresos y la eficiencia operativa."
             },
             tags: { en: ["Tableau"], es: ["Tableau"] },
@@ -714,7 +928,7 @@ if (projectGallery) {
         {
             name: { en: "The Open University Analysis", es: "An\u00e1lisis de The Open University" },
             description: {
-                en: "I analyzed student performance at The Open University across different courses and time periods. This dashboard provides insights into enrollment trends, academic performance, and student engagement.",
+                en: "I analyzed the performance of students at the Open University across different courses and time periods. This dashboard provides insights into enrollment trends, academic performance, and student engagement.",
                 es: "Analic\u00e9 el desempe\u00f1o de los estudiantes de The Open University en distintos cursos y periodos. Este panel ofrece informaci\u00f3n sobre las tendencias de inscripci\u00f3n, el rendimiento acad\u00e9mico y la participaci\u00f3n estudiantil."
             },
             tags: { en: ["Tableau"], es: ["Tableau"] },
@@ -723,8 +937,8 @@ if (projectGallery) {
             date: { en: "August 2024", es: "agosto de 2024" },
             link: { en: "tableau.html#OpenUniversity", es: "tableau-es.html#OpenUniversity" },
             action: {
-                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OpenUniversity/StudentPerformance" },
-                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OpenUniversity/StudentPerformance" }
+                en: { label: "View the live dashboard", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OULAEC2_/OULADashboard-Students" },
+                es: { label: "Ver el panel interactivo", url: "https://public.tableau.com/app/profile/christian.ramirez.flores/viz/OULAEC2_/OULADashboard-Students" }
             },
             image: "images/dash-open-university.jpg"
         },
@@ -750,12 +964,12 @@ if (projectGallery) {
         },
         {
             name: {
-                en: "Dry Eye Disease Detection utilizing Machine Learning",
-                es: "Detecci\u00f3n de la enfermedad del ojo seco mediante aprendizaje autom\u00e1tico"
+                en: "Dry Eye Disease Detection",
+                es: "Detecci\u00f3n de la enfermedad del ojo seco"
             },
             description: {
-                en: "I developed a Python program to analyze eye health data and detect signs of dry eye disease. It uses machine learning algorithms to identify patterns and provide early warnings.",
-                es: "Desarroll\u00e9 un programa en Python para analizar datos de salud ocular y detectar signos de enfermedad del ojo seco. Utiliza algoritmos de aprendizaje autom\u00e1tico para identificar patrones y generar alertas tempranas."
+                en: "I developed a Python program to analyze eye health data and detect signs of dry eye disease. The program uses machine learning algorithms to identify patterns and provide early warnings.",
+                es: "Desarroll\u00e9 un programa en Python para analizar datos de salud ocular y detectar signos de enfermedad del ojo seco. El programa utiliza algoritmos de aprendizaje autom\u00e1tico para identificar patrones y generar alertas tempranas."
             },
             tags: { en: ["Python", "Machine Learning"], es: ["Python", "Aprendizaje autom\u00e1tico"] },
             id: "shpe-spring",
@@ -788,14 +1002,14 @@ if (projectGallery) {
         {
             name: { en: "LinkedIn Industry Badge Chrome Extension", es: "Extensi\u00f3n de Chrome LinkedIn Industry Badge" },
             description: {
-                en: "I built a Chrome extension through prompt engineering with IBM Bob. It displays industry badges on LinkedIn profiles to help identify professionals in their field.",
+                en: "I built a Chrome extension through Prompt Engineering using IBM Bob that displays industry badges on LinkedIn profiles, helping users quickly identify professionals in their field.",
                 es: "Cre\u00e9 una extensi\u00f3n de Chrome mediante ingenier\u00eda de prompts con IBM Bob. Muestra distintivos de sector en los perfiles de LinkedIn y ayuda a identificar r\u00e1pidamente a profesionales de cada campo."
             },
             tags: { en: ["JavaScript", "Chrome extension"], es: ["JavaScript", "Extensi\u00f3n de Chrome"] },
             id: "linkedin-badge",
             category: "javascript",
             date: { en: "November 2026", es: "noviembre de 2026" },
-            link: { en: "javascript.html", es: "javascript-es.html" },
+            link: { en: "javascript.html#linkedin-badge", es: "javascript-es.html#linkedin-badge" },
             action: {
                 en: { label: "Download the extension", url: "https://github.com/nramichr/LinkedInIndustry" },
                 es: { label: "Descargar la extensi\u00f3n", url: "https://github.com/nramichr/LinkedInIndustry" }
@@ -811,8 +1025,13 @@ if (projectGallery) {
             tags: { en: ["HTML", "CSS", "JavaScript"], es: ["HTML", "CSS", "JavaScript"] },
             id: "portfolio-site",
             category: "site",
+            date: { en: "November 2026", es: "noviembre de 2026" },
             link: { en: "https://github.com/nramichr/-flores", es: "https://github.com/nramichr/-flores" },
-            image: "images/project-placeholder.svg"
+            action: {
+                en: { label: "View the code", url: "https://github.com/nramichr/-flores" },
+                es: { label: "Ver el c\u00f3digo", url: "https://github.com/nramichr/-flores" }
+            },
+            image: "images/portfolio-site.jpg"
         }
     ];
     let galleryLanguage = document.documentElement.lang === "es" ? "es" : "en";
@@ -841,6 +1060,10 @@ if (projectGallery) {
     let detailIsClosing = false;
     let detailCloseTimer = null;
     let returnFocusCard = null;
+    let openedWithKeyboard = false;
+    let fadingProjectCards = [];
+    let projectCardFadeTimer = null;
+    const projectCardFadeDuration = 30000;
     let previousBodyOverflow = "";
     let detailBackgroundInert = [];
     let detailAnimationClone = null;
@@ -1169,7 +1392,15 @@ if (projectGallery) {
         description.textContent = project.description[galleryLanguage];
         let categoryParts = project.tags[galleryLanguage].slice();
         if (project.date) { categoryParts.push(project.date[galleryLanguage]); }
-        category.textContent = categoryParts.join(" \u00b7 ");
+        // Each part is kept on one line and the dot travels with the part after it, so a wrapped line never ends on a dot.
+        category.replaceChildren();
+        categoryParts.forEach(function(part, partIndex) {
+            if (partIndex > 0) { category.appendChild(document.createTextNode(" ")); }
+            let partSpan = document.createElement("span");
+            partSpan.style.whiteSpace = "nowrap";
+            partSpan.textContent = (partIndex > 0 ? "\u00b7 " : "") + part;
+            category.appendChild(partSpan);
+        });
         tags.replaceChildren();
         project.tags[galleryLanguage].forEach(function(tag) {
             let item = document.createElement("li");
@@ -1177,6 +1408,14 @@ if (projectGallery) {
             tags.appendChild(item);
         });
         link.href = project.link[galleryLanguage];
+        // Links that leave the site open in a new tab, like the external links on the project pages.
+        if (/^https?:/.test(project.link[galleryLanguage])) {
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+        } else {
+            link.removeAttribute("target");
+            link.removeAttribute("rel");
+        }
         link.textContent = project.link[galleryLanguage].indexOf("github.com") !== -1
             ? (galleryLanguage === "es" ? "Ver el c\u00f3digo en GitHub" : "View source on GitHub")
             : (galleryLanguage === "es" ? "Ver proyecto" : "View project");
@@ -1223,10 +1462,36 @@ if (projectGallery) {
         };
     }
 
-    function openProjectDetail(index, sourceCard) {
+    // After a project is closed with a mouse or tap, its card glows and then fades back to normal over
+    // 30 seconds instead of staying highlighted. The classes only set up the start and the slow transition.
+    function clearProjectCardFade() {
+        window.clearTimeout(projectCardFadeTimer);
+        fadingProjectCards.forEach(function(card) {
+            card.classList.remove("is-lit", "is-snap", "is-fading");
+        });
+        fadingProjectCards = [];
+    }
+
+    function fadeProjectCardHighlight(index) {
+        clearProjectCardFade();
+        if (galleryReducedMotion) { return; }
+        fadingProjectCards = Array.from(projectCarouselTrack.querySelectorAll('.project-card[data-project-index="' + index + '"]'));
+        // Show the lit look straight away, with no transition, so the slow fade starts from it.
+        fadingProjectCards.forEach(function(card) { card.classList.add("is-lit", "is-snap"); });
+        projectCarouselTrack.getBoundingClientRect();
+        fadingProjectCards.forEach(function(card) {
+            card.classList.remove("is-lit", "is-snap");
+            card.classList.add("is-fading");
+        });
+        projectCardFadeTimer = window.setTimeout(clearProjectCardFade, projectCardFadeDuration + 300);
+    }
+
+    function openProjectDetail(index, sourceCard, viaKeyboard) {
         if (detailIsOpen || Date.now() < suppressClickUntil) { return; }
         detailIsOpen = true;
         detailIsClosing = false;
+        openedWithKeyboard = Boolean(viaKeyboard);
+        clearProjectCardFade();
         window.clearTimeout(detailCloseTimer);
         clearDetailAnimation();
         returnFocusCard = originalProjectCards[index];
@@ -1304,7 +1569,12 @@ if (projectGallery) {
             });
             detailBackgroundInert = [];
             if (returnFocusCard) {
-                returnFocusCard.focus({ preventScroll: true });
+                if (openedWithKeyboard) {
+                    // Keyboard users keep a visible focus ring so they don't lose their place.
+                    returnFocusCard.focus({ preventScroll: true });
+                } else {
+                    fadeProjectCardHighlight(Number(returnFocusCard.dataset.projectIndex));
+                }
             }
             autoPaused = document.hidden || projectCarousel.matches(":hover") || projectCarousel.contains(document.activeElement);
             requestCarouselAnimation();
@@ -1399,7 +1669,8 @@ if (projectGallery) {
             event.stopPropagation();
             return;
         }
-        openProjectDetail(Number(card.dataset.projectIndex), card);
+        // A click with no pointer position (detail 0) comes from Enter or Space on the focused card.
+        openProjectDetail(Number(card.dataset.projectIndex), card, event.detail === 0);
     });
     detailDialog.querySelectorAll("[data-detail-close], [data-detail-back]").forEach(function(button) {
         button.addEventListener("click", closeProjectDetail);
@@ -1457,7 +1728,10 @@ if (projectGallery) {
 
 let heatmap = document.getElementById("heatmap");
 if (heatmap) {
-    let colors = ["#F2F2F2", "#C9EEF0", "#8FDCE2", "#44C0C9", "#00A6D6", "#1F3F8F"];
+    // Each color is a CSS variable with the light-theme color as its fallback, so dark-mode.css can
+    // swap the whole scale and the cells recolor themselves when the theme changes.
+    let colors = ["var(--heat-0, #F2F2F2)", "var(--heat-1, #C9EEF0)", "var(--heat-2, #8FDCE2)",
+                  "var(--heat-3, #44C0C9)", "var(--heat-4, #00A6D6)", "var(--heat-5, #1F3F8F)"];
     let squares = [];
     for (let i = 0; i < 84; i++) {
         let sq = document.createElement("span");

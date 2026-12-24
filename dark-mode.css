@@ -1,0 +1,328 @@
+/* Dark mode.
+   dark-mode.js puts data-theme="dark" or "light" on <html>. Light mode is the original design in
+   portfolio.css and is left alone: everything below the "Dark theme" heading only applies when
+   html[data-theme="dark"] is set. The first section styles the toggle button for both themes.
+
+   Dark palette (all text colors checked against WCAG AA, 4.5:1):
+     page    #0E1218   bands #131A23   cards #161D28   raised #1C2532   footer #090C10
+     text    #E8ECF1   muted #9AA6B5   soft  #8895A7   teal/cyan stay the brand colors
+     navy is used as text in places, so in dark mode it becomes a lighter blue (#8FADFF). */
+
+/* ---------- Colors that can fade ----------
+   Browsers cannot animate from one gradient to another, so the gradients that change with the theme
+   are built from these registered color properties instead, and the properties are what fade. The
+   starting values (initial-value) are the original light colors, so light mode looks exactly as before. */
+@property --fade-solid { syntax: "<color>"; inherits: false; initial-value: #FFFFFF; }
+@property --fade-clear { syntax: "<color>"; inherits: false; initial-value: rgba(255,255,255,0); }
+@property --fade-soft { syntax: "<color>"; inherits: false; initial-value: rgba(255,255,255,.45); }
+@property --glass-a { syntax: "<color>"; inherits: false; initial-value: rgba(255,255,255,.76); }
+@property --glass-b { syntax: "<color>"; inherits: false; initial-value: rgba(232,244,255,.38); }
+@property --glass-c { syntax: "<color>"; inherits: false; initial-value: rgba(206,228,249,.3); }
+@property --glass-hi-a { syntax: "<color>"; inherits: false; initial-value: rgba(255,255,255,.7); }
+@property --glass-hi-c { syntax: "<color>"; inherits: false; initial-value: rgba(95,157,203,.12); }
+@property --sel-a { syntax: "<color>"; inherits: false; initial-value: rgba(255,255,255,.96); }
+@property --sel-b { syntax: "<color>"; inherits: false; initial-value: rgba(226,240,252,.84); }
+
+/* The page itself always has a background color, so it can fade between the two themes. */
+html { background-color: #FFFFFF; }
+
+/* The edge fades of the project ring and the reflections under the cards fade into the page color. */
+.project-carousel::before {
+  background: linear-gradient(to right, var(--fade-solid), var(--fade-clear) 12%, var(--fade-clear) 88%, var(--fade-solid));
+}
+.project-card::after {
+  background-image: linear-gradient(to top, var(--fade-soft), var(--fade-solid) 95%), var(--card-image);
+}
+
+/* The glass of the floating buttons (same gradients as portfolio.css, written with the properties above). */
+.language-selector, .back-to-top, .theme-toggle {
+  background-image: linear-gradient(145deg, var(--glass-a), var(--glass-b) 52%, var(--glass-c));
+}
+.language-selector::before, .back-to-top::before, .theme-toggle::before {
+  background-image: linear-gradient(145deg, var(--glass-hi-a), transparent 48%, var(--glass-hi-c));
+}
+.language-option.selected { background-image: linear-gradient(145deg, var(--sel-a), var(--sel-b)); }
+
+/* ---------- Theme toggle button ----------
+   The floating tools are glass: a pill for the language, a circle for the arrow. This is the same
+   glass circle as .back-to-top in portfolio.css, as a button. If the size of .back-to-top ever changes
+   (for example on phones), change .theme-toggle to match. */
+.theme-toggle { position: relative;
+                isolation: isolate;
+                overflow: hidden;
+                display: grid;
+                place-items: center;
+                flex: none;
+                width: 48px;
+                height: 48px;
+                margin: 0;
+                padding: 0;
+                border: 1px solid rgba(255,255,255,.76);
+                border-radius: 50%;
+                /* A <button> has its own solid gray fill. It must be cleared, or it sits under the glass gradient and
+                   makes this circle more opaque than the language pill and the arrow. */
+                background-color: transparent;
+                /* the glass gradient comes from the shared rule above */
+                -webkit-backdrop-filter: blur(1px) saturate(180%);
+                backdrop-filter: blur(1px) saturate(180%);
+                box-shadow: 0 10px 28px rgba(17,35,55,.2),
+                            0 2px 6px rgba(52,100,143,.12),
+                            inset 0 1px 0 rgba(255,255,255,.95),
+                            inset 0 -1px 0 rgba(255,255,255,.3);
+                appearance: none;
+                -webkit-appearance: none;
+                color: var(--ink);
+                cursor: pointer;
+                font: inherit;
+                line-height: 1;
+                transition: color .25s ease, transform .25s ease, box-shadow .25s ease; }
+.theme-toggle::before { content: "";
+                        position: absolute;
+                        inset: 1px;
+                        border-radius: inherit;
+                        pointer-events: none; }
+.theme-toggle:hover { color: var(--navy); transform: translateY(-2px); }
+.theme-toggle:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.floating-tools.on-dark .theme-toggle { color: var(--white); }
+
+/* The icon shows the mode you will get: a moon while the page is light, a sun while it is dark.
+   The moon is the sun's disc with a bite taken out by a mask; going dark, the bite slides away,
+   the disc shrinks to the sun's core and the rays grow back. The morph takes about two thirds of the
+   page fade (--theme-fade is set by dark-mode.js), so the two stay in step. */
+.theme-toggle-icon { position: relative;
+                     z-index: 1;
+                     display: block;
+                     overflow: visible; }
+.theme-toggle-disc, .theme-toggle-bite, .theme-toggle-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform calc(var(--theme-fade, 1000ms) * .7) cubic-bezier(.4, 0, .2, 1),
+              opacity calc(var(--theme-fade, 1000ms) * .5) ease;
+}
+.theme-toggle-rays { opacity: 0; transform: rotate(-80deg) scale(.4); }
+html[data-theme="dark"] .theme-toggle-disc { transform: scale(.6); }
+html[data-theme="dark"] .theme-toggle-bite { transform: translate(10px, -10px); }
+html[data-theme="dark"] .theme-toggle-rays { opacity: 1; transform: none; }
+
+/* While the theme flips, colors fade gently from one theme to the other. dark-mode.js adds this class
+   for the length of the fade (--theme-fade) and then takes it off again: the page has 3D and canvas
+   pieces, so these transitions are never left switched on. Only colors are faded (plus the brightness
+   filter on a few pictures); opacity and transform are left alone so hovers are not disturbed.
+   The custom properties in the list are the gradient colors registered at the top of this file. */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition-property: background-color, color, border-color, text-decoration-color, outline-color,
+                       fill, stroke, box-shadow, filter,
+                       --fade-solid, --fade-clear, --fade-soft,
+                       --glass-a, --glass-b, --glass-c, --glass-hi-a, --glass-hi-c, --sel-a, --sel-b !important;
+  transition-duration: var(--theme-fade, 1000ms) !important;
+  transition-timing-function: ease-in-out !important;
+  transition-delay: 0s !important;
+}
+
+/* Sections that reveal themselves on scroll keep their reveal while their colors fade. */
+html.theme-transition .fade {
+  transition: opacity .7s ease, transform .7s ease,
+              background-color var(--theme-fade, 1000ms) ease-in-out,
+              color var(--theme-fade, 1000ms) ease-in-out,
+              border-color var(--theme-fade, 1000ms) ease-in-out !important;
+}
+
+/* The icon's own morph keeps its transform transition during the fade. */
+html.theme-transition .theme-toggle-disc,
+html.theme-transition .theme-toggle-bite,
+html.theme-transition .theme-toggle-rays {
+  transition: transform calc(var(--theme-fade, 1000ms) * .7) cubic-bezier(.4, 0, .2, 1),
+              opacity calc(var(--theme-fade, 1000ms) * .5) ease !important;
+}
+
+html[data-theme="light"] { color-scheme: light; }
+
+
+/* =====================================================================
+   Dark theme
+   ===================================================================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #0E1218;
+
+  /* The site's own colors, redefined. --white is left alone because it is also used for text on
+     image overlays, buttons and the footer; surfaces that used it are overridden below. */
+  --ink: #E8ECF1;
+  --muted: #9AA6B5;
+  --soft: #8895A7;
+  --navy: #8FADFF;
+  --gray: #151C27;
+
+  /* New tokens used only in this file. */
+  --page: #0E1218;
+  --band: #131A23;
+  --card: #161D28;
+  --raised: #1C2532;
+  --footer-bg: #090C10;
+  --line: rgba(255,255,255,.1);
+  --line-strong: rgba(255,255,255,.18);
+  --frame: #0A0E13;
+
+  /* The home page heat map: from empty to hot, on dark. (portfolio.js reads these, with its old light
+     colors as the fallback.) */
+  --heat-0: #1B2431;
+  --heat-1: #173E47;
+  --heat-2: #1F7C86;
+  --heat-3: #44C0C9;
+  --heat-4: #00A6D6;
+  --heat-5: #7494F5;
+}
+
+html[data-theme="dark"] body { background-color: var(--page); color: var(--ink); }
+html[data-theme="dark"] ::selection { background: rgba(68,192,201,.38); color: #FFFFFF; }
+
+/* The logo is a transparent picture of three rings; its navy ring is too dark for this background.
+   Lift it a little, only for this one image. */
+html[data-theme="dark"] #logo img { filter: brightness(1.28) saturate(1.1); }
+
+/* ---------- Header and menu ---------- */
+html[data-theme="dark"] nav ul a:hover,
+html[data-theme="dark"] nav ul a.active { background-color: rgba(68,192,201,.18); color: var(--ink); }
+
+/* ---------- Heat map (cells are colored by portfolio.js through the --heat-* tokens) ---------- */
+html[data-theme="dark"] #heatmap span { background-color: var(--heat-0); }
+
+/* ---------- Buttons ----------
+   White text on the cyan button is only 2.8:1, so in dark mode the label turns dark (6.7:1). */
+html[data-theme="dark"] .button { background-color: var(--cyan); color: #06131A; }
+html[data-theme="dark"] .button:hover { background-color: var(--teal); color: #06131A; }
+html[data-theme="dark"] .button.outline { background-color: transparent; color: var(--cyan); box-shadow: inset 0 0 0 2px var(--cyan); }
+html[data-theme="dark"] .button.outline:hover { background-color: var(--cyan); color: #06131A; }
+
+/* ---------- Bands, tiles, work history ---------- */
+html[data-theme="dark"] .band { background-color: var(--band);
+                                box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line); }
+html[data-theme="dark"] .tile { background-color: var(--frame); }
+/* Company logos are dark artwork on transparent pictures, so they sit on a light plate. */
+html[data-theme="dark"] .workrow .tile,
+html[data-theme="dark"] .tile.logo { background-color: #EEF2F6; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+html[data-theme="dark"] .workrow + .workrow { border-top-color: var(--line); }
+html[data-theme="dark"] .intro img { box-shadow: 0 0 0 6px var(--card), 0 0 0 7px var(--line-strong); }
+
+/* White dashboards and screenshots would glare on a dark page: a slight dim keeps them calm. */
+html[data-theme="dark"] .tile:not(.logo) img,
+html[data-theme="dark"] .writeup img,
+html[data-theme="dark"] .featured object { filter: brightness(.93); }
+html[data-theme="dark"] .featured object { border-radius: 8px; }
+
+html[data-theme="dark"] .writeup { border-bottom-color: var(--line); }
+html[data-theme="dark"] .writeup img { box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 1px var(--line); }
+html[data-theme="dark"] .projectlist li { border-bottom-color: var(--line); }
+
+/* ---------- Awards ---------- */
+html[data-theme="dark"] .award { background-color: var(--card); }
+html[data-theme="dark"] .section .award { background-color: var(--card); }
+html[data-theme="dark"] .award:hover { box-shadow: 0 12px 28px rgba(0,0,0,.45); }
+
+/* ---------- Skills table and forms ---------- */
+html[data-theme="dark"] th,
+html[data-theme="dark"] td { border-bottom-color: var(--line); }
+html[data-theme="dark"] th { border-bottom-color: var(--teal); }
+html[data-theme="dark"] tr:hover td { background-color: var(--raised); }
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea { background-color: var(--card); color: var(--ink); border-bottom-color: rgba(255,255,255,.22); }
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] textarea:focus { background-color: var(--raised); border-bottom-color: var(--teal); }
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color: var(--soft); opacity: 1; }
+/* Browsers paint autofilled fields yellow or blue; keep them on the dark field color. */
+html[data-theme="dark"] input:-webkit-autofill,
+html[data-theme="dark"] textarea:-webkit-autofill { -webkit-text-fill-color: var(--ink);
+                                                    caret-color: var(--ink);
+                                                    box-shadow: 0 0 0 100px var(--card) inset; }
+
+/* ---------- Footer ----------
+   Darker than the page, with a thin teal line on top so it still reads as its own block. */
+html[data-theme="dark"] footer { background-color: var(--footer-bg);
+                                 color: #FFFFFF;
+                                 border-top: 1px solid rgba(68,192,201,.28); }
+
+/* ---------- Floating tools: dark glass ---------- */
+html[data-theme="dark"] .language-selector,
+html[data-theme="dark"] .back-to-top,
+html[data-theme="dark"] .theme-toggle { --glass-a: rgba(44,58,76,.78);
+                                         --glass-b: rgba(24,33,46,.6);
+                                         --glass-c: rgba(16,23,33,.62);
+                                         border-color: rgba(255,255,255,.16);
+                                         box-shadow: 0 10px 28px rgba(0,0,0,.55),
+                                                     0 2px 6px rgba(0,0,0,.4),
+                                                     inset 0 1px 0 rgba(255,255,255,.14),
+                                                     inset 0 -1px 0 rgba(255,255,255,.04); }
+html[data-theme="dark"] .language-selector::before,
+html[data-theme="dark"] .back-to-top::before,
+html[data-theme="dark"] .theme-toggle::before { --glass-hi-a: rgba(255,255,255,.14);
+                                                --glass-hi-c: rgba(68,192,201,.1); }
+html[data-theme="dark"] .language-option.selected { --sel-a: rgba(68,192,201,.42);
+                                                    --sel-b: rgba(0,166,214,.26);
+                                                    color: #FFFFFF;
+                                                    box-shadow: 0 2px 8px rgba(0,0,0,.45),
+                                                                inset 0 1px 0 rgba(255,255,255,.24); }
+html[data-theme="dark"] .language-selector:focus-visible,
+html[data-theme="dark"] .back-to-top:focus-visible,
+html[data-theme="dark"] .theme-toggle:focus-visible { outline-color: var(--teal); }
+
+/* ---------- Projects hub: the ring of cards ---------- */
+/* The edge fades and the reflections fade into the dark page color instead of white. */
+html[data-theme="dark"] .project-carousel::before,
+html[data-theme="dark"] .project-card::after { --fade-solid: #0E1218;
+                                                --fade-clear: rgba(14,18,24,0);
+                                                --fade-soft: rgba(14,18,24,.45); }
+/* The glowing floor under the ring. */
+html[data-theme="dark"] .project-carousel::after {
+  background: radial-gradient(ellipse at center, rgba(68,192,201,.62), rgba(0,166,214,.2) 48%, transparent 72%);
+}
+html[data-theme="dark"] .project-card { border-color: rgba(124,222,231,.5); }
+html[data-theme="dark"] .project-carousel-control { border-color: var(--line-strong);
+                                                    background: rgba(27,36,49,.9);
+                                                    box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+html[data-theme="dark"] .project-carousel-control:hover,
+html[data-theme="dark"] .project-carousel-control:focus-visible { border-color: var(--teal);
+                                                                  box-shadow: 0 0 18px rgba(68,192,201,.42); }
+html[data-theme="dark"] .project-gallery-tick { background: rgba(255,255,255,.24); }
+html[data-theme="dark"] .project-gallery-tick.is-active { background: var(--teal); box-shadow: 0 0 12px rgba(68,192,201,.85); }
+
+/* ---------- Project popup ---------- */
+html[data-theme="dark"] .project-detail-overlay { background: rgba(7,10,14,.9); }
+html[data-theme="dark"] .project-detail-panel { border-color: var(--line);
+                                                background: var(--card);
+                                                box-shadow: 0 30px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(68,192,201,.08); }
+html[data-theme="dark"] .project-detail-close { border-color: var(--line-strong);
+                                                background: rgba(27,36,49,.92);
+                                                color: var(--ink); }
+html[data-theme="dark"] .project-detail-tags li,
+html[data-theme="dark"] .project-panel-tags li { border-color: var(--line-strong); }
+/* The picture sits in a deeper frame than the card, so a white screenshot reads as a window. */
+html[data-theme="dark"] .project-detail-visual,
+html[data-theme="dark"] .project-panel-visual { background: var(--frame); }
+html[data-theme="dark"] .project-detail-visual img,
+html[data-theme="dark"] .project-panel-visual img { filter: brightness(.93); }
+
+/* ---------- Section pages (Tableau, Python, JavaScript) ---------- */
+html[data-theme="dark"] .project-panel { border-color: var(--line);
+                                         background: var(--card);
+                                         box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+html[data-theme="dark"] .project-panel-link:hover { color: var(--teal); }
+/* The link target pulse: portfolio.css's settle animation has the light shadow written into it, so
+   dark mode has its own copy with the dark shadow. The teal ring pulse itself works on both. */
+@keyframes project-panel-settle-dark {
+  from { box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 0 2px var(--teal); }
+  to { box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 0 2px rgba(68,192,201,0); }
+}
+html[data-theme="dark"] .project-panel:target {
+  animation: project-panel-settle-dark 30s linear, project-panel-pulse 2.5s ease-out 12;
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle, .theme-toggle-disc, .theme-toggle-bite, .theme-toggle-rays { transition: none; }
+  html[data-theme="dark"] .project-panel:target { animation: project-panel-settle-dark 30s linear; }
+}
